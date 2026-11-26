@@ -326,7 +326,7 @@ function initHero() {
     const m = pick(ev);
     if (hovered && hovered !== m) { hovered.material.emissive.setHex(0); }
     hovered = m;
-    if (m) { m.material.emissive.setHex(0x3a2a00); tip.style.display = 'block'; tip.style.left = (ev.clientX - canvas.getBoundingClientRect().left) + 'px'; tip.style.top = (ev.clientY - canvas.getBoundingClientRect().top) + 'px'; tip.textContent = nodeTitle(m.name); canvas.style.cursor = nodePartId(m.name) ? 'pointer' : 'default'; }
+    if (m) { m.material.emissive.setHex(0x5a3a00); tip.style.display = 'block'; tip.style.left = (ev.clientX - canvas.getBoundingClientRect().left) + 'px'; tip.style.top = (ev.clientY - canvas.getBoundingClientRect().top) + 'px'; tip.textContent = nodeTitle(m.name); canvas.style.cursor = nodePartId(m.name) ? 'pointer' : 'default'; }
     else { tip.style.display = 'none'; canvas.style.cursor = 'grab'; }
   });
   canvas.addEventListener('pointerleave', () => { if (hovered) hovered.material.emissive.setHex(0); hovered = null; tip.style.display = 'none'; });
@@ -344,7 +344,7 @@ function renderCatalog() {
     cat.innerHTML = '';
     for (const p of PARTS) {
       if (cur !== 'all' && groupOf(p) !== cur) continue;
-      const d = document.createElement('div'); d.className = 'pcard';
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'pcard';
       d.innerHTML = `<img src="img/part_${p.id}.jpg" alt="${p.title}" loading="lazy"><div class="b"><h4>${p.title}</h4><div class="m"><span>${p.dims[0]} × ${p.dims[1]} × ${p.dims[2]} mm</span><span>×${p.qty}</span></div><div class="m" style="margin-top:4px"><span>≈ ${p.grams} g · ${p.hours} h</span><span>passo ${manualStep(p) + 1}</span></div></div>`;
       d.onclick = () => openModal(p.id); cat.appendChild(d);
     }
