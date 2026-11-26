@@ -9,9 +9,9 @@
 <meta property="og:title" content="Stemirax DIY — Manual completo">
 <meta property="og:description" content="Dois pontos de vista numa só imagem, feito em casa. 3D interativo, STLs, lista de compras e passo a passo.">
 <meta property="og:image" content="img/hero.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%2319191d%27/%3E%3Crect x=%279%27 y=%279%27 width=%2714%27 height=%2714%27 transform=%27rotate(45 16 16)%27 fill=%27%23f5b041%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230c0c0f%27/%3E%3Crect x=%279%27 y=%279%27 width=%2714%27 height=%2714%27 transform=%27rotate(45 16 16)%27 fill=%27%23f5b041%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -20,7 +20,7 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#inicio"><i></i>STEMIRAX <span>DIY · manual</span></a>
-    <nav class="links" id="nav">
+    <nav class="links" id="nav" aria-label="Seções">
       <a href="#entenda">Entenda</a><a href="#pecas">Peças</a><a href="#compre">Compre</a><a href="#imprima">Imprima</a><a href="#monte">Monte</a><a href="#use">Alinhe &amp; filme</a><a href="#downloads">Downloads</a>
     </nav>
     <a class="btn primary sm" href="stemirax_diy_completo.zip" download>⬇ ZIP completo</a>
@@ -28,29 +28,31 @@
   </div>
 </header>
 
+<main>
 <!-- ===================== HERO ===================== -->
 <section class="hero" id="inicio">
   <div class="wrap">
     <div>
-      <div class="kicker"><b>★</b> Projeto open hardware</div>
+      <div class="kicker"><b>v3</b> Projeto aberto · revisado em 26/11/2026</div>
       <h1>Dois pontos de vista <em>numa só imagem</em>, feito na sua impressora.</h1>
-      <p class="lead">Um adaptador de lente inspirado no Stemirax da ÉCLAT: periscópio duplo de 4 espelhos que sobrepõe duas perspectivas direto no sensor, sem pós-produção. Este manual tem tudo para executar o projeto: 3D de cada peça, lista de compras com links, ajustes de impressão, montagem passo a passo e alinhamento.</p>
+      <p class="lead">Um adaptador de lente inspirado no Stemirax da ÉCLAT: quatro espelhos sobrepõem duas perspectivas direto no sensor, sem pós-produção. Aqui está tudo para construir o seu: cada peça em 3D, lista de compras, impressão, montagem e alinhamento.</p>
       <div class="chips">
-        <span class="chip acc">27 peças impressas</span><span class="chip">~640 g de filamento</span><span class="chip">4 espelhos de 1ª superfície</span><span class="chip">lentes até Ø86 mm</span><span class="chip">mesa 220×220</span>
+        <span class="chip acc"><span data-m="pieces">21</span> peças impressas</span><span class="chip"><span data-m="grams">~750 g</span> de filamento</span><span class="chip">3 painéis de espelho</span><span class="chip">lentes até Ø 86 mm</span><span class="chip">mesa a partir de 200 mm</span>
       </div>
       <div class="ctas">
         <a class="btn primary" href="#roteiro">Começar pelo roteiro →</a>
-        <a class="btn" href="stemirax_diy_completo.zip" download>⬇ Baixar STLs + fonte (1,1 MB)</a>
+        <a class="btn" href="stemirax_diy_completo.zip" download>⬇ Baixar tudo (ZIP)</a>
       </div>
     </div>
     <div class="viewer" id="heroViewer">
-      <canvas id="heroCanvas"></canvas>
-      <div class="hint">Arraste para girar · scroll para zoom · clique numa peça</div>
+      <canvas id="heroCanvas" aria-label="Modelo 3D interativo do conjunto montado"></canvas>
+      <div class="hint">Arraste para girar · role para aproximar · clique numa peça</div>
       <div class="tip" id="heroTip"></div>
       <div class="hud">
         <label>Explodir <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
-        <label>Girar anel <input type="range" id="spin" min="0" max="360" step="1" value="0"><span class="num" id="spinVal">0°</span></label>
-        <span class="tg"><button id="tgLid" class="on">Tampa</button><button id="tgAuto" class="on">Auto-giro</button><button id="tgReset">Reset</button></span>
+        <label>Convergência <input type="range" id="hconv" min="-4" max="8" step="0.5" value="0"><span class="num" id="hconvVal">0°</span></label>
+        <label>Girar caixa <input type="range" id="spin" min="0" max="360" step="1" value="0"><span class="num" id="spinVal">0°</span></label>
+        <span class="tg"><button id="tgLid" class="on" type="button">Tampa</button><button id="tgAuto" class="on" type="button">Auto-giro</button><button id="tgReset" type="button">Reset</button></span>
       </div>
       <div class="loading" id="heroLoading"><div><i></i>carregando modelo 3D…</div></div>
     </div>
@@ -61,15 +63,16 @@
 <section class="sec alt" id="roteiro">
   <div class="wrap">
     <div class="kicker"><b>→</b> Roteiro do projeto</div>
-    <h2>Cinco etapas, dois ou três fins de semana</h2>
-    <p class="lead">Siga na ordem. Cada etapa tem a sua seção com checklists que ficam salvos no seu navegador.</p>
+    <h2>Cinco etapas, do pedido dos espelhos ao primeiro take</h2>
+    <p class="lead">Siga na ordem. As listas de compras, de impressão e de montagem guardam o que você já marcou, neste navegador.</p>
     <div class="route">
-      <a href="#entenda"><div class="n">01 · 20 min</div><h4>Entenda</h4><p>Como os 4 espelhos sobrepõem duas vistas — e os limites.</p></a>
-      <a href="#compre"><div class="n">02 · 1–3 semanas (frete)</div><h4>Compre</h4><p>Espelhos de primeira superfície, rod clamp, parafusos, veludo.</p></a>
-      <a href="#imprima"><div class="n">03 · ~50 h de impressão</div><h4>Imprima</h4><p>20 arquivos STL, orientação e ajustes por peça.</p></a>
-      <a href="#monte"><div class="n">04 · 1 tarde</div><h4>Monte</h4><p>10 passos ilustrados em 3D, com a lista de parafusos.</p></a>
-      <a href="#use"><div class="n">05 · 30 min</div><h4>Alinhe &amp; filme</h4><p>Zero da convergência, escala, lentes e modos criativos.</p></a>
+      <a href="#entenda"><div class="n">01 · 15 min</div><h4>Entenda</h4><p>Como quatro espelhos sobrepõem duas vistas — e onde estão os limites.</p></a>
+      <a href="#compre"><div class="n">02 · 2–4 semanas de frete</div><h4>Compre</h4><p>Espelhos de primeira superfície, rod clamp, parafusos, veludo.</p></a>
+      <a href="#imprima"><div class="n">03 · <span data-m="hours">~60 h</span> de impressão</div><h4>Imprima</h4><p><span data-m="pieces">21</span> peças, STLs já na posição de imprimir, sem suportes.</p></a>
+      <a href="#monte"><div class="n">04 · uma tarde</div><h4>Monte</h4><p>10 passos com 3D, ilustração e a lista de parafusos de cada um.</p></a>
+      <a href="#use"><div class="n">05 · 30 min</div><h4>Alinhe &amp; filme</h4><p>Zero da convergência, escala, lentes que funcionam, modos criativos.</p></a>
     </div>
+    <div class="callout blue" style="margin-top:22px"><b>O que já foi verificado — e o que não foi</b>O modelo passou por checagem de interferência entre todas as peças em três posições dos espelhos (−4°, 0°, +8°) e por traçado de raios. Ele ainda <b>não foi impresso nem testado com uma câmera</b>: trate a primeira montagem como protótipo e imprima antes o <a href="#teste">teste de encaixe</a> de 40 minutos.</div>
   </div>
 </section>
 
@@ -77,72 +80,76 @@
 <section class="sec" id="entenda">
   <div class="wrap">
     <div class="kicker"><b>01</b> Entenda</div>
-    <h2>Como um periscópio duplo cria duas vistas na mesma foto</h2>
-    <p class="lead">A lente não olha para a cena: olha para um "V" de dois espelhos. Cada metade da pupila é desviada para um lado, bate num espelho externo e volta a olhar para a frente — deslocada ~51 mm para fora (o centro de cada meia-pupila fica a ~70 mm do eixo). As duas metades do sensor recebem, cada uma, a cena vista de um lugar diferente. Girar os espelhos externos faz as duas vistas <b>convergirem</b> num mesmo ponto (sobreposição perfeita ali) ou abrirem (modo assimétrico).</p>
+    <h2>Como um periscópio duplo põe duas vistas na mesma imagem</h2>
+    <p class="lead">A lente não olha para a cena: olha para um "V" de dois espelhos. Cada metade da abertura da lente é desviada para um lado, encontra um espelho externo e volta a olhar para a frente, a uns 94 mm do eixo. O sensor recebe, sobrepostas, a cena vista de dois lugares separados por <b data-m="base">187 mm</b>. Girar os espelhos externos faz as duas vistas coincidirem a uma distância que você escolhe.</p>
 
-    <div class="grid g4" style="margin:22px 0">
-      <div class="card"><div class="kicker"><b>1</b> Lente</div><p>Olha para a frente através da porta de Ø86 mm. Não "vê" a cena diretamente — só os espelhos.</p></div>
-      <div class="card"><div class="kicker"><b>2</b> V interno</div><p>Dois espelhos a 45° com o vértice encostado na lente. A metade esquerda da pupila vai para a esquerda; a direita, para a direita.</p></div>
-      <div class="card"><div class="kicker"><b>3</b> Espelhos externos</div><p>Paralelos aos internos, nas pontas da caixa. Devolvem o olhar para a frente. São eles que giram ±8° (convergência).</p></div>
-      <div class="card"><div class="kicker"><b>4</b> Sensor</div><p>Metade esquerda do quadro = vista a partir de ~−70 mm; metade direita = ~+70 mm. Base estéreo ≈ 140 mm.</p></div>
+    <div class="grid g4" style="margin:24px 0 8px">
+      <div class="card"><div class="kicker"><b>1</b> Lente</div><p>Fica atrás da caixa, olhando por uma abertura de 86 mm. Ela só enxerga espelhos.</p></div>
+      <div class="card"><div class="kicker"><b>2</b> V interno</div><p>Dois espelhos a 45° com o vértice no eixo. A metade esquerda da abertura vai para a esquerda; a direita, para a direita.</p></div>
+      <div class="card"><div class="kicker"><b>3</b> Espelhos externos</div><p>Paralelos aos internos. Devolvem o olhar para a frente. Giram de −4° a +8° em torno da ponta de trás.</p></div>
+      <div class="card"><div class="kicker"><b>4</b> Sensor</div><p>Recebe as duas vistas ao mesmo tempo, somadas. O que está na distância de convergência aparece único; o resto, duplicado.</p></div>
     </div>
 
-    <h3 style="margin-top:28px">Simulador do caminho óptico</h3>
-    <p class="sub">Planta da versão DIY em escala real. Mexa nos controles: os raios são recalculados ao vivo a partir da geometria do modelo.</p>
-    <div class="sim" style="margin-top:12px">
-      <div class="svgwrap"><svg id="optics" viewBox="0 0 420 300" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div class="legend"><span><i style="background:#ff7043"></i>canal esquerdo</span><span><i style="background:#ffb300"></i>canal direito</span><span><i style="background:#4fc3f7"></i>espelhos</span><span><i style="background:#c0392b"></i>pivôs (±8°)</span><span><i style="background:#2b2b2e"></i>paredes</span></div>
+    <h3 style="margin-top:36px">Simulador do caminho da luz</h3>
+    <p class="sub">Planta do aparelho em escala, com a mesma geometria do modelo 3D. Os raios são recalculados a cada ajuste; pontilhado cinza = raio perdido (passe o mouse no ponto vermelho para ver onde).</p>
+    <div class="sim" style="margin-top:14px">
+      <div class="svgwrap"><svg id="optics" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Planta do aparelho com o traçado dos raios"></svg>
+        <div class="legend"><span><i style="background:#ff7043"></i>canal esquerdo</span><span><i style="background:#f5a100"></i>canal direito</span><span><i style="background:#2a9df4"></i>espelhos</span><span><i style="background:#c0392b"></i>pivôs</span><span><i style="background:#a07c3a"></i>gaveta do V</span></div>
       </div>
       <div class="ctrl">
-        <div class="seg" id="modeSeg"><button class="on" data-m="conv">Convergência</button><button data-m="asym">Assimétrico</button></div>
-        <label id="lConv"><b>Convergência (escala da tampa) <span id="convVal">0°</span></b><input type="range" id="conv" min="-8" max="8" step="0.5" value="0"></label>
-        <label id="lL" style="display:none"><b>Espelho esquerdo <span id="lVal">0°</span></b><input type="range" id="angL" min="-8" max="8" step="0.5" value="0"></label>
-        <label id="lR" style="display:none"><b>Espelho direito <span id="rVal">0°</span></b><input type="range" id="angR" min="-8" max="8" step="0.5" value="0"></label>
-        <label><b>Lente (full frame) <span id="lensVal">85 mm</span></b><select id="lens"><option value="50">50 mm — campo ±19,8°</option><option value="85" selected>85 mm — campo ±12°</option><option value="135">135 mm — campo ±7,6°</option><option value="35">35 mm — campo ±27° (para ver o problema)</option></select></label>
-        <label><b>Ângulo de campo mostrado <span id="fieldVal">0°</span></b><input type="range" id="field" min="-20" max="20" step="1" value="0"></label>
-        <div class="readout">
-          <div><small>Convergem a</small><strong id="roDist">∞</strong></div>
-          <div><small>Base estéreo</small><strong>≈140 mm</strong></div>
-          <div><small>Pupila limpa (0°)</small><strong id="roVig0">99%</strong></div>
-          <div><small>Pupila limpa (borda)</small><strong id="roVigE">—</strong></div>
+        <div class="seg" id="modeSeg" role="group" aria-label="Modo"><button class="on" data-m="conv" type="button">Os dois juntos</button><button data-m="asym" type="button">Assimétrico</button></div>
+        <label id="lConv"><b>Convergência (escala da tampa) <span id="convVal">0°</span></b><input type="range" id="conv" min="-4" max="8" step="0.5" value="0"></label>
+        <label id="lL" hidden><b>Espelho esquerdo <span id="lVal">0°</span></b><input type="range" id="angL" min="-4" max="8" step="0.5" value="0"></label>
+        <label id="lR" hidden><b>Espelho direito <span id="rVal">0°</span></b><input type="range" id="angR" min="-4" max="8" step="0.5" value="0"></label>
+        <div class="two">
+          <label><b>Lente (full frame)</b><select id="lens"><option value="35">35 mm</option><option value="50">50 mm</option><option value="85" selected>85 mm</option><option value="105">105 mm</option><option value="135">135 mm</option></select></label>
+          <label><b>Abertura</b><select id="fnum"><option value="1.4">f/1.4</option><option value="1.8" selected>f/1.8</option><option value="2.8">f/2.8</option><option value="4">f/4</option></select></label>
         </div>
-        <p class="sub">"Pupila limpa" = fração dos raios de cada metade da lente que chega à cena sem ser bloqueada. Abaixo de ~70% a vinheta nas bordas fica evidente.</p>
+        <label><b>Ponto do quadro mostrado <span id="fieldVal">0°</span></b><input type="range" id="field" min="-12" max="12" step="1" value="0"></label>
+        <div class="readout">
+          <div><small>Vistas coincidem a</small><strong id="roDist">∞</strong></div>
+          <div><small>Luz que chega · centro</small><strong id="roVig0">100%</strong></div>
+          <div><small>Luz que chega · borda</small><strong id="roVigE">—</strong></div>
+          <div><small>Queda na borda (stops)</small><strong id="roStops">0</strong></div>
+        </div>
+        <div class="verdict ok" id="roVerdict">Borda limpa.</div>
+        <p class="sub">Modelo 2D em planta, com a pupila de entrada na frente da lente. Lentes com a pupila mais recuada perdem um pouco mais nas bordas.</p>
       </div>
     </div>
 
-    <div class="grid g2" style="margin-top:22px">
+    <div class="grid g2" style="margin-top:28px">
       <div class="card">
-        <h3>Os limites físicos (iguais no original)</h3>
-        <ul>
-          <li><b>Campo largo revela o sistema.</b> Raios que divergem muito perdem os espelhos. Em full frame use <b>≥85 mm</b>; em APS-C/Super 35, <b>≥50 mm</b>. O fabricante do original recomenda ≥50 mm em 24×36 — pela mesma razão.</li>
-          <li><b>A junção do V é uma linha no centro.</b> Fica invisível com abertura aberta (f/2–f/2.8) e lente longa: o desfoque "engole" a linha. Com f/8 ela aparece como uma faixa escura.</li>
-          <li><b>Perda de luz</b> ≈ 1/3 de stop com espelhos de 1ª superfície (duas reflexões a ~96%).</li>
-          <li><b>Paralaxe</b>: objetos a distâncias diferentes do ponto de convergência aparecem duplicados — é exatamente o efeito criativo.</li>
-        </ul>
+        <h3>Que lente usar</h3>
+        <div class="tablewrap flat"><table id="lensTable"><thead><tr><th>Sensor</th><th>Lente</th><th>Meio campo</th><th>Luz na borda</th><th>Resultado</th></tr></thead><tbody></tbody></table></div>
+        <p class="sub" style="margin-top:10px">Regra prática: <b>85 mm ou mais em full frame, 50 mm ou mais em APS-C / Super 35</b>. Com campo mais largo, parte da abertura passa ao lado do V e enxerga o interior da caixa.</p>
       </div>
       <div class="card">
-        <h3>Por que espelho de <em>primeira</em> superfície?</h3>
-        <svg viewBox="0 0 420 150" style="width:100%;background:#f4f5f8;border-radius:10px">
-          <g font-family="Inter,Arial" font-size="10" fill="#333">
-            <rect x="20" y="60" width="160" height="10" fill="#bcd"/><rect x="20" y="70" width="160" height="4" fill="#889"/>
-            <text x="20" y="52">espelho comum (prata atrás do vidro)</text>
-            <path d="M40 20 L100 70 L160 20" stroke="#ff7043" stroke-width="2" fill="none"/>
-            <path d="M40 20 L96 60 L150 20" stroke="#ff7043" stroke-width="1" stroke-dasharray="3 2" fill="none" opacity=".7"/>
-            <text x="110" y="100">imagem dupla ("fantasma")</text>
-            <rect x="240" y="60" width="160" height="4" fill="#889"/><rect x="240" y="64" width="160" height="10" fill="#bcd"/>
-            <text x="240" y="52">primeira superfície (alumínio na frente)</text>
-            <path d="M260 20 L320 60 L380 20" stroke="#4fc3f7" stroke-width="2" fill="none"/>
-            <text x="300" y="100">uma reflexão só, nítida</text>
+        <h3>Os limites — iguais aos do original</h3>
+        <ul>
+          <li><b>A emenda do V é uma linha no centro.</b> Some com o diafragma aberto (f/1.4–f/2.8), porque fica totalmente desfocada. Em f/8 vira uma faixa escura vertical.</li>
+          <li><b>Perde-se cerca de ⅓ de stop</b>: são duas reflexões a ~96 %.</li>
+          <li><b>Só um plano coincide.</b> O que está antes ou depois da distância de convergência aparece duplicado — é o efeito.</li>
+          <li><b>Espelho comum não serve.</b> Ele reflete também na face do vidro e cria um fantasma. Precisa ser de <em>primeira superfície</em>, com o alumínio na frente.</li>
+        </ul>
+        <svg viewBox="0 0 420 118" style="width:100%;background:#f4f4f6;border-radius:10px;margin-top:6px" role="img" aria-label="Espelho comum gera imagem dupla; primeira superfície, uma só">
+          <g font-family="Inter,Arial" font-size="10" fill="#444">
+            <rect x="24" y="54" width="160" height="10" fill="#cfe3f3"/><rect x="24" y="64" width="160" height="4" fill="#8a8a94"/>
+            <text x="24" y="46">comum: prata atrás do vidro</text>
+            <path d="M44 14 L104 64 L164 14" stroke="#ff7043" stroke-width="2" fill="none"/><path d="M44 14 L99 54 L152 14" stroke="#ff7043" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/>
+            <text x="58" y="92">duas reflexões = fantasma</text>
+            <rect x="240" y="54" width="160" height="4" fill="#8a8a94"/><rect x="240" y="58" width="160" height="10" fill="#cfe3f3"/>
+            <text x="240" y="46">primeira superfície: alumínio na frente</text>
+            <path d="M260 14 L320 54 L380 14" stroke="#2a9df4" stroke-width="2" fill="none"/>
+            <text x="282" y="92">uma reflexão, nítida</text>
           </g>
         </svg>
-        <p class="sub" style="margin-top:8px">Num espelho comum a luz atravessa o vidro duas vezes e reflete também na face frontal: cada ponto vira dois. Com a camada refletora na frente, há uma reflexão só. É a peça mais importante do projeto — não substitua por espelho de vidraçaria.</p>
       </div>
     </div>
 
-    <div class="card soft" style="margin-top:16px">
+    <div class="card soft" style="margin-top:18px">
       <h3>De onde vem a ideia</h3>
-      <p>O princípio é o do <b>Stereax</b>, um acessório inglês de 1950 para fotos estereoscópicas com quatro espelhos. Théo Fauger (diretor e DP francês) comprou um por US$ 20, usou-o para sobreposições num curta e depois redesenhou-o para cinema: caixa maior para lentes de até 136 mm, mecânica indexada, rotação 360° e controle por follow focus — o <b>Stemirax</b> da ÉCLAT Lens Tools. A versão deste manual reproduz a arquitetura em escala para lentes foto/mirrorless, com peças que cabem numa impressora comum. Não é cópia dimensional (a ÉCLAT não publica medidas) e não usa a marca deles.</p>
-      <p class="sub">Fontes: <a href="https://www.eclatlens.com/" target="_blank" rel="noopener">eclatlens.com</a> · <a href="https://www.ucocinematography.org/from-stereax-to-stemirax-reinventing-in-camera-effects-fr-eng/" target="_blank" rel="noopener">United Cinematographers — From Stereax to Stemirax</a> · <a href="https://patents.google.com/patent/US2495288A/en" target="_blank" rel="noopener">patente US2495288 (1950)</a></p>
+      <p>O princípio é o do <b>Stereax</b>, um acessório inglês dos anos 1950 que usava quatro espelhos para fotos estereoscópicas. O diretor de fotografia francês Théo Fauger comprou um por 20 dólares, usou para sobreposições num curta e depois o redesenhou para cinema — maior, com mecânica indexada, rotação de 360° e controle por follow focus. É o <b>Stemirax</b>, da ÉCLAT Lens Tools. A versão deste manual reproduz a arquitetura em escala para lentes de foto e mirrorless. Não é cópia dimensional (a ÉCLAT não publica medidas) e não usa a marca deles.</p>
+      <p class="sub">Fontes: <a href="https://www.eclatlens.com/" target="_blank" rel="noopener">eclatlens.com</a> · <a href="https://www.ucocinematography.org/from-stereax-to-stemirax-reinventing-in-camera-effects-fr-eng/" target="_blank" rel="noopener">United Cinematographers — From Stereax to Stemirax</a> · <a href="https://patents.google.com/patent/US2495288A/en" target="_blank" rel="noopener">patente US 2 495 288</a></p>
     </div>
   </div>
 </section>
@@ -151,17 +158,14 @@
 <section class="sec alt" id="pecas">
   <div class="wrap">
     <div class="kicker"><b>3D</b> Catálogo de peças</div>
-    <h2>Cada peça em 3D, com a orientação de impressão</h2>
-    <p class="lead">Clique numa peça para abrir o visualizador: gire, veja como ela deita na mesa, dimensões, estimativa de filamento e o STL para baixar.</p>
+    <h2>Cada peça em 3D, do jeito que vai na mesa</h2>
+    <p class="lead">Clique para abrir: gire a peça, veja como ela deita na mesa de impressão e baixe o STL. São <span data-m="files">21</span> arquivos; você imprime <span data-m="pieces">21</span> peças (um dos dois pés e um dos três anéis redutores).</p>
     <div class="filters" id="filters"></div>
     <div class="cat" id="catalog"></div>
-    <div class="card soft" style="margin-top:16px">
-      <h3>Peças que não são impressas (referência no 3D em azul)</h3>
-      <ul>
-        <li><b>Espelhos internos</b> — 2 × vidro de 1ª superfície, 2 mm, <b>64 × 102 mm</b>. Entram por cima na gaveta do V.</li>
-        <li><b>Espelhos externos</b> — 2 × vidro de 1ª superfície, 2 mm, <b>109 × 102 mm</b>. Deslizam pela ponta frontal do quadro em C.</li>
-        <li><b>Filtros</b> (opcional) — 100 × 100 × 2 mm, 2 estágios no rotor.</li>
-      </ul>
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card"><h3>Dimensões do conjunto</h3><p><b><span data-m="boxw">397</span> × <span data-m="boxd">152</span> × <span data-m="boxh">120</span> mm</b> (largura × profundidade × altura), fora o pé. Com os vidros, pesa perto de 1 kg.</p></div>
+      <div class="card"><h3>Vidros (não impressos)</h3><p>2 espelhos externos de <b>125 × 102 × 2 mm</b> e 2 internos de <b>68 × 102 × 2 mm</b>, todos de primeira superfície. No 3D aparecem em azul.</p></div>
+      <div class="card"><h3>Tamanho de mesa</h3><p>A maior peça é cada metade do corpo: <b><span data-m="bodyw">199</span> × 115 mm</b>. Cabe em qualquer mesa de 220 × 220; não cabe em 180 × 180.</p></div>
     </div>
   </div>
 </section>
@@ -170,32 +174,26 @@
 <section class="sec" id="compre">
   <div class="wrap">
     <div class="kicker"><b>02</b> Compre</div>
-    <h2>Lista de compras — e onde encontrar</h2>
-    <p class="lead">Marque o que já tem; a lista fica salva neste navegador. Preços são estimativas de novembro/2026 em reais, com frete médio — confira na hora.</p>
-    <div class="callout red"><b>Compre os espelhos primeiro.</b> É o item com maior prazo (importação, 2–4 semanas) e o único que define a qualidade da imagem. Enquanto chegam, imprima.</div>
-    <div class="tablewrap"><table class="bom" id="bom"><thead><tr><th></th><th>item</th><th>spec / quantidade</th><th>onde comprar</th><th>≈ R$</th></tr></thead><tbody></tbody></table></div>
-    <div class="total"><div><b>Estimativa total</b> <span class="sub">(sem filamento, ~R$ 60 em PETG)</span></div><div class="num" id="bomTotal"></div></div>
+    <h2>Lista de compras e onde encontrar</h2>
+    <p class="lead">Marque o que já tem. Os preços são faixas estimadas em reais (novembro de 2026), com frete — confira na hora da compra.</p>
+    <div class="callout red"><b>Peça os espelhos primeiro.</b>É o item de maior prazo (importado, 2 a 4 semanas) e o único que define a qualidade da imagem. Enquanto ele viaja, você imprime.</div>
+    <div class="tablewrap"><table class="bom" id="bom"><thead><tr><th></th><th>Item</th><th>Onde comprar</th><th>≈ R$</th></tr></thead><tbody></tbody></table></div>
+    <div class="total"><div><b>Itens essenciais</b> <span class="sub">(inclui o filamento)</span></div><div class="num" id="bomTotal"></div></div>
 
-    <div class="grid g2" style="margin-top:22px">
+    <div class="grid g2" style="margin-top:26px">
       <div class="card">
-        <h3>Como cortar os espelhos</h3>
-        <p>Compre painéis de 1ª superfície de <b>156 × 102 mm</b> (tamanho comum de reposição de projetor) ou maiores e corte na vidraçaria — ou você mesmo, com cortador de vidro de roldana:</p>
-        <ol class="steps">
-          <li>Risque sempre pelo <b>verso</b> (lado do vidro sem a camada metálica). A camada da frente risca com qualquer coisa — mantenha o filme protetor até a montagem.</li>
-          <li>Risque uma vez só, com régua, e quebre sobre a borda da mesa. Um painel 156×102 dá <b>um</b> externo (109×102) + sobra de 47 mm — não dá um interno; por isso a lista pede 4 painéis (ou 2 painéis de 200×102+).</li>
-          <li>Lixe as bordas com lixa 400 molhada para não cortar os dedos nem lascar a camada.</li>
-          <li>Limpe só com sopro e pano de microfibra <b>sem pressão</b>; nunca com produtos abrasivos.</li>
-        </ol>
+        <h3>Ferragens, uma por uma</h3>
+        <div class="tablewrap flat"><table id="hwTable"><tbody></tbody></table></div>
+        <p class="sub" style="margin-top:10px">Os furos de rosca do modelo têm Ø 2,6 mm: o M3 abre a própria rosca no PETG. Para algo mais durável, alargue para 4 mm e instale insertos de latão M3 com o ferro de solda.</p>
       </div>
       <div class="card">
-        <h3>Parafusos e ferragens, em detalhe</h3>
-        <table><tr><td>M3 × 8 (auto-atarraxante p/ plástico ou com insert M3)</td><td class="num">× 30</td></tr>
-        <tr><td>M3 × 12 cabeça cilíndrica</td><td class="num">× 10</td></tr>
-        <tr><td>Porca M3 sextavada</td><td class="num">× 12</td></tr>
-        <tr><td>Parafuso recartilhado (thumbscrew) M3 × 10</td><td class="num">× 2</td></tr>
-        <tr><td>Parafuso 1/4"-20 × 16 mm (ou 3/8") p/ rod clamp</td><td class="num">× 1</td></tr>
-        <tr><td>Insert roscado M3 (opcional, mais durável)</td><td class="num">× 20</td></tr></table>
-        <p class="sub">Furos M3 "tap" no modelo têm Ø2,6 mm (rosca direto no plástico). Se usar inserts M3 (Ø4,0 externo), alargue com broca de 4 mm e aplique com ferro de solda a 220 °C.</p>
+        <h3>Como cortar os espelhos</h3>
+        <ol class="steps">
+          <li>De cada painel de 156 × 102 mm sai <b>um externo</b> (125 mm). Do terceiro painel saem <b>os dois internos</b> (68 + 68 mm).</li>
+          <li>Risque sempre pelo <b>verso</b>, o lado sem a camada metálica, com cortador de roldana e régua — um risco só. Quebre sobre a borda da mesa. Uma vidraçaria faz isso em 5 minutos.</li>
+          <li>Passe lixa 400 molhada nas bordas, de leve, para tirar o fio.</li>
+          <li>Deixe o filme protetor até a montagem. Limpeza: só soprador e microfibra sem pressão.</li>
+        </ol>
       </div>
     </div>
   </div>
@@ -205,35 +203,35 @@
 <section class="sec alt" id="imprima">
   <div class="wrap">
     <div class="kicker"><b>03</b> Imprima</div>
-    <h2>Impressão: 20 arquivos, ~50 horas, sem suportes (quase)</h2>
-    <p class="lead">Todas as peças cabem em 220 × 220 mm. Os STLs vêm na orientação de montagem — no fatiador use "deitar sobre a face" conforme a tabela, ou clique na peça no catálogo para ver a orientação em 3D.</p>
+    <h2>Impressão: abrir, centralizar, fatiar</h2>
+    <p class="lead">Os STLs já vêm deitados na posição certa e nenhuma peça precisa de suporte. Total estimado: <b><span data-m="grams">~750 g</span></b> e <b><span data-m="hours">~60 h</span></b> numa impressora comum.</p>
     <div class="grid g3">
-      <div class="card"><h3>Material</h3><p><b>PETG preto fosco</b> (ou ASA). PLA serve para protótipo, mas amolece no sol/set e as peças grandes empenam menos em PETG. Preto fosco reduz reflexos internos — e ainda assim forre o interior com veludo.</p></div>
-      <div class="card"><h3>Perfil base</h3><p>Camada 0,2 mm · bico 0,4 · <b>4 perímetros</b> · 25% infill gyroid · 4 camadas topo/fundo · sem suportes · brim de 5 mm nas peças altas (corpo, quadros, gaveta).</p></div>
-      <div class="card"><h3>Peças pesadas</h3><p><b>Rotor e estator</b>: 6 perímetros, 35% infill. Eles seguram o peso de todo o conjunto no rod. Imprima primeiro e teste o giro do rotor dentro do estator antes de seguir.</p></div>
+      <div class="card"><h3>Material</h3><p><b>PETG preto fosco.</b> ASA se o equipamento for ficar no sol. PLA serve para um protótipo, mas amolece dentro de um carro quente.</p></div>
+      <div class="card"><h3>Perfil base</h3><p>Camada 0,2 mm, bico 0,4 mm, 4 camadas de topo e fundo, infill giroide. Perímetros e infill de cada peça estão na tabela. Brim de 5 mm nas peças altas (corpo, gaveta, estator).</p></div>
+      <div class="card" id="teste"><h3>Antes de tudo: teste de encaixe</h3><p>Imprima <code>pin_top_x2</code>, <code>cursor_x2</code> e <code>reducer_82</code> (40 min). Depois de imprimir a primeira tampa, o pino tem de girar livre no furo e o cursor correr na fenda sem folga lateral.</p></div>
     </div>
-    <h3 style="margin:26px 0 10px">Tabela de impressão</h3>
-    <div class="tablewrap"><table id="printTable"><thead><tr><th>✓</th><th>arquivo</th><th>qtd</th><th>deitar como</th><th>suportes</th><th>perím. / infill</th><th>≈ g</th><th>≈ h</th></tr></thead><tbody></tbody></table></div>
-    <div class="total"><div><b>Filamento total</b> <span class="sub">(estimativa com 25–35% infill)</span></div><div class="num" id="printTotal"></div></div>
-    <div class="grid g2" style="margin-top:22px">
+    <h3 style="margin:30px 0 12px">Tabela de impressão</h3>
+    <div class="tablewrap"><table id="printTable"><thead><tr><th></th><th></th><th>Arquivo</th><th>Qtd</th><th>Como fica na mesa</th><th>Perím. / infill</th><th>≈ g</th><th>≈ h</th></tr></thead><tbody></tbody></table></div>
+    <div class="total"><div><b>Total</b> <span class="sub">(um pé e um anel redutor; as alternativas aparecem esmaecidas)</span></div><div class="num" id="printTotal"></div></div>
+    <div class="grid g2" style="margin-top:26px">
       <div class="card">
-        <h3>Tolerâncias usadas no modelo</h3>
+        <h3>Folgas usadas no modelo</h3>
         <ul>
-          <li>Pinos Ø5,7 em furos Ø6,0 (quadro, ajuste firme) e Ø6,6 (tampa, gira livre).</li>
-          <li>Ranhura do vidro 2,6 mm para vidro de 2,0 mm. Se o seu vidro for 1,8 ou 2,2 mm, mude <code>GLASS_T</code> no <code>.py</code>.</li>
-          <li>Mancal: flange Ø166 em canal Ø170 — 1 mm de folga radial, 1 mm axial. Se girar duro, lixe o flange; se folgar, uma volta de fita PTFE no canal.</li>
-          <li>Furos M3 passantes Ø3,4; furos de rosca Ø2,6.</li>
-          <li>Engrenagem 0.8 MOD, 190 dentes: imprima a 0,2 mm (0,12 mm se for motorizar).</li>
+          <li>Ranhura dos vidros: 2,6 mm para vidro de 2,0 mm.</li>
+          <li>Pivô de baixo: pino de 5,0 mm (no piso) em furo de 5,5 mm. Pivô de cima: pino de 5,7 mm em furo de 6,0 mm no trilho e 6,4 mm na tampa.</li>
+          <li>Fenda da trava: 3,8 mm de largura para guias de 3,0 mm.</li>
+          <li>Mancal em V: 0,5 mm de folga radial entre rotor e estator.</li>
+          <li>Furos passantes M3: 3,4 mm. Furos de rosca: 2,6 mm.</li>
         </ul>
-        <p class="sub">Impressora mais apertada que o normal? Imprima primeiro <code>pin_top_x2</code> + <code>lever_x2</code> + <code>reducer_82</code> (30 min) e teste os encaixes antes das peças grandes.</p>
+        <p class="sub">Impressora que "fecha" furos? Aumente a compensação horizontal de furos no fatiador em 0,1 mm em vez de mexer no modelo.</p>
       </div>
       <div class="card">
-        <h3>Pós-processamento</h3>
+        <h3>Acabamento</h3>
         <ul>
-          <li>Remova brim e rebarbas com estilete; passe broca 3,4 mm nos furos passantes e 6 mm nos furos dos pinos.</li>
-          <li><b>Escala da tampa</b>: passe lápis branco ou tinta acrílica branca sobre a gravação e limpe o excesso com pano úmido.</li>
-          <li><b>Veludo adesivo preto</b> em: piso, face interna das tampas, paredes laterais, painel frontal da gaveta e face traseira dos trilhos. Recorte com 2 mm de folga das ranhuras.</li>
-          <li>Opcional: lixa 240 + primer + tinta preta fosca nas faces externas para o acabamento "anodizado".</li>
+          <li>Repasse broca de 3,4 mm nos furos passantes e tire as rebarbas das ranhuras de vidro com um estilete.</li>
+          <li>Escala das tampas: lápis ou tinta branca sobre a gravação, e pano úmido por cima.</li>
+          <li>Veludo adesivo no interior (passo 4 da montagem). É o que mais melhora o contraste.</li>
+          <li>Engrenagem: se for usar motor, imprima o rotor com camada de 0,12 mm.</li>
         </ul>
       </div>
     </div>
@@ -244,19 +242,20 @@
 <section class="sec" id="monte">
   <div class="wrap">
     <div class="kicker"><b>04</b> Monte</div>
-    <h2>Montagem passo a passo, em 3D</h2>
-    <p class="lead">Cada passo acende as peças que entram naquele momento. Use as setas ou os números. Marque "feito" para salvar o progresso.</p>
+    <h2>Montagem em 10 passos</h2>
+    <p class="lead">O 3D acende as peças de cada passo; arraste para ver de outro ângulo e use "Explodir" para separar. Marque "feito" para guardar onde parou.</p>
+    <div class="stepmeter"><div class="bar"><i id="stepProgress"></i></div><span id="stepCount" class="sub">0 de 10 feitos</span></div>
     <div class="stepper">
       <div>
-        <div class="viewer" id="stepViewer" style="aspect-ratio:4/3"><canvas id="stepCanvas"></canvas><div class="hint" id="stepHint">Peças deste passo em destaque</div><div class="hud"><label>Explodir <input type="range" id="stepExplode" min="0" max="1" step="0.01" value="0"></label><span class="tg"><button id="stepReset">Reset câmera</button></span></div></div>
-        <figure class="stepimg"><img class="r" id="stepImg" alt="Ilustração do passo"><figcaption id="stepCap"></figcaption></figure>
+        <div class="viewer" id="stepViewer"><canvas id="stepCanvas" aria-label="Modelo 3D do passo atual"></canvas><div class="hint">Em destaque: peças deste passo</div><div class="hud"><label>Explodir <input type="range" id="stepExplode" min="0" max="1" step="0.01" value="0"></label><span class="tg"><button id="stepReset" type="button">Reset da câmera</button></span></div></div>
+        <figure class="stepimg"><img class="r" id="stepImg" alt="" width="1400" height="950"><figcaption id="stepCap"></figcaption></figure>
       </div>
       <div class="stepbody">
-        <div class="stepnav" id="stepNav"></div>
-        <div id="stepContent"></div>
+        <div class="stepnav" id="stepNav" role="group" aria-label="Passos"></div>
+        <div id="stepContent" aria-live="polite"></div>
         <div class="stepctl">
-          <button class="btn sm" id="stepPrev">← Anterior</button>
-          <button class="btn sm primary" id="stepNext">Próximo →</button>
+          <button class="btn sm" id="stepPrev" type="button">← Anterior</button>
+          <button class="btn sm primary" id="stepNext" type="button">Próximo →</button>
           <label class="check"><input type="checkbox" id="stepDone"> feito</label>
         </div>
       </div>
@@ -268,31 +267,31 @@
 <section class="sec alt" id="use">
   <div class="wrap">
     <div class="kicker"><b>05</b> Alinhe &amp; filme</div>
-    <h2>Na câmera: montagem, zero da convergência e uso criativo</h2>
-    <div class="grid g2">
+    <h2>Na câmera: montar, zerar e usar</h2>
+    <div class="grid g2" style="margin-top:20px">
       <div class="card">
         <h3>Montar no rig</h3>
         <ol class="steps">
-          <li>Rod clamp parafusado no pé do estator; o conjunto no(s) rod(s) de 15/19 mm à frente da lente.</li>
-          <li>Escolha o anel redutor (72/77/82) ou nenhum (86). A frente da lente deve ficar <b>encostada</b> no anel, centrada — quanto mais perto do V, menos vinheta.</li>
-          <li>Ajuste a altura do rod clamp até o eixo da lente coincidir com o centro da porta (olhe pela frente: a lente deve ficar centrada no círculo).</li>
-          <li>Nivele: a emenda do V deve ficar vertical na imagem. Gire o anel para corrigir (ou para o modo vertical).</li>
+          <li>Prenda o rod clamp no rod, à frente da lente. Os rods têm de terminar <b>antes da parede traseira da caixa</b>, senão ela bate neles ao girar.</li>
+          <li>Altura: o pé de 15 mm apoia 72 mm abaixo do eixo da lente (rods LWS ficam a 85 mm); o de 19 mm, 103 mm abaixo (rods studio a 120 mm). Clamp mais baixo que a diferença → calce com arruelas.</li>
+          <li>Avance o conjunto até a frente da lente entrar no anel redutor. Quanto mais perto do V, menos vinheta. Feche a fresta com um disco de EVA ou neoprene.</li>
+          <li>Olhe pela frente: a lente tem de aparecer centrada no círculo. Gire a caixa até a emenda do V ficar vertical no monitor.</li>
         </ol>
       </div>
       <div class="card">
         <h3>Zerar a convergência (uma vez)</h3>
         <ol class="steps">
-          <li>Aponte para uma linha vertical bem definida a ~10 m (poste, quina de prédio). Lente em foco, abertura aberta.</li>
-          <li>Solte os dois parafusos recartilhados. Gire a alavanca <b>direita</b> até a linha das duas metades coincidir no centro do quadro; aperte.</li>
-          <li>Repita com a esquerda. Se as alavancas não apontarem para "0" da escala, anote o offset (ou reposicione a alavanca no pino em D).</li>
-          <li>Teste: a 2 m, convergência ≈ +1,5°; a 0,7 m, ≈ +4°. Se der o contrário, o sinal da escala está invertido para o seu lado — só anote.</li>
+          <li>Aponte para uma linha vertical nítida e distante (um poste a 30 m ou mais). Diafragma aberto.</li>
+          <li>Ponha o cursor <b>direito</b> no 0 da escala e aperte a trava.</li>
+          <li>Mova o cursor <b>esquerdo</b> até as duas imagens da linha virarem uma só. Aperte.</li>
+          <li>O esquerdo deve ter parado perto de 0. A diferença é a tolerância da sua montagem: anote, é o seu zero.</li>
         </ol>
       </div>
     </div>
     <div class="grid g3" style="margin-top:16px">
-      <div class="card"><h3>Distância de convergência</h3><table id="convTable"><thead><tr><th>escala</th><th>as vistas coincidem a</th></tr></thead><tbody></tbody></table><p class="sub">Calculado da geometria do modelo (centros das meias-pupilas a ±70 mm). Fora dessa distância, tudo aparece duplicado — proporcional ao afastamento.</p></div>
-      <div class="card"><h3>Modos criativos</h3><ul><li><b>Convergente</b>: sobreposição limpa num plano, "eco" nos outros — retrato com fundo duplicado.</li><li><b>Assimétrico</b>: um espelho zerado e o outro aberto — a mesma pessoa duas vezes, deslocada.</li><li><b>Vertical</b>: gire o anel 90°; as duas vistas ficam uma sobre a outra (horizonte duplo).</li><li><b>Rotação contínua</b>: com motor 0.8 MOD no anel, a sobreposição gira em cena.</li><li><b>Filtros diferentes por canal</b> (próxima versão): ND de um lado, difusão do outro.</li></ul></div>
-      <div class="card"><h3>Problemas comuns</h3><table><tr><td>Faixa escura no centro</td><td>abra o diafragma; use lente mais longa; o V está longe da lente — encoste mais.</td></tr><tr><td>Cantos escuros</td><td>lente muito curta ou descentrada; verifique o redutor.</td></tr><tr><td>Imagem dupla "fantasma" fina</td><td>espelho comum (2ª superfície) — troque.</td></tr><tr><td>Reflexos/brilhos internos</td><td>falta veludo; forre as paredes e o painel.</td></tr><tr><td>Vistas não coincidem na vertical</td><td>um vidro está inclinado na ranhura; calce com fita no fundo.</td></tr><tr><td>Giro duro no anel</td><td>lixe o flange ou afrouxe as orelhas 1/4 de volta.</td></tr></table></div>
+      <div class="card"><h3>Escala → distância</h3><div class="tablewrap flat"><table id="convTable"><thead><tr><th>Os dois cursores em</th><th>As vistas coincidem a</th></tr></thead><tbody></tbody></table></div><p class="sub" style="margin-top:8px">Distância medida da frente da caixa. Valores negativos abrem as vistas: nada coincide.</p></div>
+      <div class="card"><h3>Modos de uso</h3><ul><li><b>Convergente.</b> Um plano único, o resto em eco. Retrato com o fundo duplicado.</li><li><b>Assimétrico.</b> Um cursor em 0 e o outro aberto: o mesmo assunto duas vezes, deslocado.</li><li><b>Vertical.</b> Gire a caixa 90°: as vistas ficam uma sobre a outra.</li><li><b>Em movimento.</b> Um motor de foco na engrenagem do rotor gira a sobreposição durante o plano.</li><li><b>Filtro em um canal.</b> Um ND ou difusor cobrindo só metade da fenda atua mais em uma das vistas.</li></ul></div>
+      <div class="card"><h3>Se algo sair errado</h3><div class="tablewrap flat"><table><tbody><tr><td><b>Faixa escura vertical no centro</b></td><td>Abra o diafragma ou use lente mais longa.</td></tr><tr><td><b>Laterais escuras</b></td><td>Lente curta demais ou descentrada. Aproxime a lente do V.</td></tr><tr><td><b>Fantasma fino ao lado de tudo</b></td><td>Espelho comum. Troque por primeira superfície.</td></tr><tr><td><b>Véu, contraste baixo</b></td><td>Falta veludo, ou entra luz entre a lente e o anel.</td></tr><tr><td><b>Uma vista mais alta que a outra</b></td><td>Um vidro está inclinado na ranhura: calce com fita.</td></tr><tr><td><b>Caixa gira dura ou com folga</b></td><td>Lixe o cone do rotor, ou ponha fita PTFE no canal.</td></tr></tbody></table></div></div>
     </div>
   </div>
 </section>
@@ -302,22 +301,39 @@
   <div class="wrap">
     <div class="kicker"><b>⬇</b> Downloads</div>
     <h2>Arquivos do projeto</h2>
-    <div class="dl">
-      <a href="stemirax_diy_completo.zip" download><span class="ic">ZIP</span><span><b>Pacote completo</b><small>20 STLs + fonte CadQuery + README + GLB + renders · 1,1 MB</small></span></a>
-      <a href="stemirax.glb" download><span class="ic">GLB</span><span><b>Montagem 3D</b><small>abre em qualquer visualizador glTF / Blender</small></span></a>
-      <a href="stemirax_diy.py.txt" download="stemirax_diy.py"><span class="ic">PY</span><span><b>Modelo paramétrico</b><small>CadQuery — mude PORT_D, GLASS_T, OUT_L… e regenere tudo</small></span></a>
-      <a href="parts.json" download><span class="ic">JSON</span><span><b>Dados das peças</b><small>dimensões, volumes, orientação</small></span></a>
+    <div class="dl" style="margin-top:22px">
+      <a href="stemirax_diy_completo.zip" download><span class="ic">ZIP</span><span><b>Pacote completo</b><small><span data-m="files">21</span> STLs, modelo paramétrico, scripts de verificação, README e montagem em GLB</small></span></a>
+      <a href="stemirax.glb" download><span class="ic">GLB</span><span><b>Montagem em 3D</b><small>Abre no Blender ou em qualquer visualizador glTF</small></span></a>
+      <a href="stemirax_diy.py.txt" download="stemirax_diy.py"><span class="ic">PY</span><span><b>Modelo paramétrico</b><small>CadQuery: mude uma medida e gere tudo de novo</small></span></a>
     </div>
-    <h3 style="margin:24px 0 10px">STLs individuais</h3>
+    <h3 style="margin:28px 0 12px">STLs individuais <span class="sub" style="font-weight:400">— já na orientação de impressão</span></h3>
     <div class="stllist" id="stlList"></div>
-    <div class="callout blue" style="margin-top:20px"><b>Quer mudar alguma medida?</b> Instale o CadQuery (<code>pip install cadquery</code>), edite as constantes no topo de <code>stemirax_diy.py</code> e rode <code>python3 stemirax_diy.py</code>: os 20 STLs são regenerados. <code>trace2d.py</code> recalcula a vinheta para a nova geometria.</div>
+    <div class="grid g2" style="margin-top:24px">
+      <div class="card">
+        <h3>Para mudar uma medida</h3>
+        <p>Instale o CadQuery (<code>pip install cadquery</code>), edite as constantes no topo de <code>stemirax_diy.py</code> e rode o arquivo: todos os STLs são gerados de novo. As mais úteis:</p>
+        <ul><li><code>GLASS_T</code>, <code>MIR_H</code> — espessura e altura do seu vidro.</li><li><code>PORT_D</code> — diâmetro da abertura da lente.</li><li><code>stator_bottom(drop, …)</code> — altura do pé para o seu rig.</li></ul>
+        <p class="sub"><code>check_interference.py</code> confere colisões entre as peças e <code>trace2d.py</code> refaz o traçado de raios.</p>
+      </div>
+      <div class="card">
+        <h3>O que mudou na revisão 3</h3>
+        <ul>
+          <li>Espelhos externos agora giram pela <b>ponta de trás</b>: antes batiam na parede ao convergir além de 4°.</li>
+          <li>Pilares da tampa saíram da frente da lente (cobriam cerca de um quarto da abertura).</li>
+          <li>Estágio de filtros virou três placas planas; o antigo não abria em cima e não imprimia sem suporte.</li>
+          <li>Anel menor com mancal em V, e pé para rods de 15 mm LWS ou 19 mm.</li>
+          <li>Geometria dos espelhos reotimizada: na borda do quadro de uma 85 mm f/1.4 a luz passou de ~62 % para ~92 %.</li>
+          <li>Escala legível nos dois lados, trava com cursor guiado, STLs já orientados.</li>
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
+</main>
 
-<footer><div class="wrap">Projeto DIY independente, inspirado no Stemirax (ÉCLAT Lens Tools) — sem afiliação. Reprodução do princípio óptico do Stereax (1950). Modelos, renders e textos gerados para Vini · nov/2026. Use por sua conta e risco; vidro corta.</div></footer>
+<footer><div class="wrap">Projeto independente, inspirado no Stemirax (ÉCLAT Lens Tools), sem afiliação. Princípio óptico do Stereax (c. 1950). Verificado em CAD; ainda não testado fisicamente. Vidro corta: use luvas ao manusear e cortar.</div></footer>
 
-<!-- modal -->
-<div class="modal" id="modal"><div class="mbox"><div class="v"><canvas id="modalCanvas"></canvas><button class="close" id="modalClose">×</button><div class="hud"><span class="tg"><button id="mOrientA" class="on">Na montagem</button><button id="mOrientP">Na mesa de impressão</button></span><span class="tg"><button id="mReset">Reset</button></span></div></div><div class="i" id="modalInfo"></div></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Detalhes da peça"><div class="mbox"><div class="v"><canvas id="modalCanvas"></canvas><img id="modalFallback" alt="Peça na mesa de impressão"><button class="close" id="modalClose" type="button" aria-label="Fechar">×</button><div class="hud"><span class="tg"><button id="mOrientP" class="on" type="button">Na mesa de impressão</button><button id="mOrientA" type="button">Como fica montada</button><button id="mReset" type="button">Reset</button></span></div></div><div class="i" id="modalInfo"></div></div></div>
 
 <script type="module" src="app.js"></script>
 </body>

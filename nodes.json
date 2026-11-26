@@ -2,7 +2,7 @@
  "body_right": {
   "step": 0,
   "explode": [
-   30,
+   32,
    0,
    0
   ],
@@ -12,7 +12,7 @@
  "body_left": {
   "step": 0,
   "explode": [
-   -30,
+   -32,
    0,
    0
   ],
@@ -24,16 +24,46 @@
   "explode": [
    0,
    0,
-   -40
+   -45
   ],
   "part": "joint_plate_floor",
   "cat": "plate"
+ },
+ "filter_spacer_1": {
+  "step": 1,
+  "explode": [
+   0,
+   -28,
+   0
+  ],
+  "part": "filter_spacer_x2",
+  "cat": "stage"
+ },
+ "filter_lip": {
+  "step": 1,
+  "explode": [
+   0,
+   -48,
+   0
+  ],
+  "part": "filter_lip",
+  "cat": "stage"
+ },
+ "filter_spacer_2": {
+  "step": 1,
+  "explode": [
+   0,
+   -68,
+   0
+  ],
+  "part": "filter_spacer_x2",
+  "cat": "stage"
  },
  "rotor": {
   "step": 1,
   "explode": [
    0,
-   -55,
+   -100,
    0
   ],
   "part": "rotor",
@@ -43,27 +73,37 @@
   "step": 2,
   "explode": [
    0,
-   -115,
-   30
+   -150,
+   38
   ],
   "part": "stator_top",
   "cat": "stator"
  },
- "stator_bottom": {
+ "stator_bottom_lws15": {
   "step": 2,
   "explode": [
    0,
-   -115,
-   -30
+   -150,
+   -38
   ],
-  "part": "stator_bottom",
+  "part": "stator_bottom_lws15",
+  "cat": "stator"
+ },
+ "stator_bottom_studio19": {
+  "step": -1,
+  "explode": [
+   0,
+   -150,
+   -38
+  ],
+  "part": "stator_bottom_studio19",
   "cat": "stator"
  },
  "reducer_82": {
   "step": 2,
   "explode": [
    0,
-   -160,
+   -200,
    0
   ],
   "part": "reducer_82",
@@ -73,7 +113,7 @@
   "step": -1,
   "explode": [
    0,
-   -160,
+   -200,
    0
   ],
   "part": "reducer_77",
@@ -83,7 +123,7 @@
   "step": -1,
   "explode": [
    0,
-   -160,
+   -200,
    0
   ],
   "part": "reducer_72",
@@ -92,88 +132,88 @@
  "outer_frame_right": {
   "step": 3,
   "explode": [
-   32,
-   32,
+   25,
+   45,
    0
   ],
   "part": "outer_frame_right",
   "cat": "frame"
  },
+ "glass_outer_right": {
+  "step": 3,
+  "explode": [
+   74.5,
+   94.5,
+   0
+  ],
+  "part": null,
+  "cat": "glass"
+ },
+ "pin_top_right": {
+  "step": 5,
+  "explode": [
+   32,
+   0,
+   120
+  ],
+  "part": "pin_top_x2",
+  "cat": "pin"
+ },
+ "cursor_right": {
+  "step": 6,
+  "explode": [
+   32,
+   0,
+   135
+  ],
+  "part": "cursor_x2",
+  "cat": "cursor"
+ },
  "outer_frame_left": {
   "step": 3,
   "explode": [
-   -32,
-   32,
+   -25,
+   45,
    0
   ],
   "part": "outer_frame_left",
   "cat": "frame"
  },
- "glass_outer_right": {
-  "step": 3,
-  "explode": [
-   32,
-   32,
-   45
-  ],
-  "part": null,
-  "cat": "glass"
- },
  "glass_outer_left": {
   "step": 3,
   "explode": [
-   -32,
-   32,
-   45
+   -74.5,
+   94.5,
+   0
   ],
   "part": null,
   "cat": "glass"
  },
- "pin_bottom_right": {
-  "step": 3,
-  "explode": [
-   32,
-   32,
-   -35
-  ],
-  "part": "pin_bottom_x2",
-  "cat": "pin"
- },
- "pin_bottom_left": {
-  "step": 3,
-  "explode": [
-   -32,
-   32,
-   -35
-  ],
-  "part": "pin_bottom_x2",
-  "cat": "pin"
- },
- "pin_top_right": {
-  "step": 3,
-  "explode": [
-   32,
-   32,
-   60
-  ],
-  "part": "pin_top_x2",
-  "cat": "pin"
- },
  "pin_top_left": {
-  "step": 3,
+  "step": 5,
   "explode": [
    -32,
-   32,
-   60
+   0,
+   120
   ],
   "part": "pin_top_x2",
   "cat": "pin"
+ },
+ "cursor_left": {
+  "step": 6,
+  "explode": [
+   -32,
+   0,
+   135
+  ],
+  "part": "cursor_x2",
+  "cat": "cursor"
  },
  "inner_frame": {
   "step": 4,
   "explode": [
    0,
-   75,
+   105,
    0
   ],
   "part": "inner_frame",
@@ -183,8 +223,8 @@
   "step": 4,
   "explode": [
    0,
-   75,
-   55
+   105,
+   62
   ],
   "part": null,
   "cat": "glass"
@@ -193,8 +233,8 @@
   "step": 4,
   "explode": [
    0,
-   75,
-   55
+   105,
+   62
   ],
   "part": null,
   "cat": "glass"
@@ -203,8 +243,8 @@
   "step": 4,
   "explode": [
    0,
-   75,
-   35
+   105,
+   100
   ],
   "part": "inner_top",
   "cat": "frame"
@@ -212,9 +252,9 @@
  "lid_right": {
   "step": 5,
   "explode": [
-   30,
+   32,
    0,
-   75
+   85
   ],
   "part": "lid_right",
   "cat": "lid"
@@ -222,9 +262,9 @@
  "lid_left": {
   "step": 5,
   "explode": [
-   -30,
+   -32,
    0,
-   75
+   85
   ],
   "part": "lid_left",
   "cat": "lid"
@@ -234,69 +274,9 @@
   "explode": [
    0,
    0,
-   100
+   108
   ],
   "part": "lid_joint_strip",
   "cat": "plate"
- },
- "post_0": {
-  "step": 5,
-  "explode": [
-   30,
-   0,
-   105
-  ],
-  "part": "corner_post_x4",
-  "cat": "post"
- },
- "post_1": {
-  "step": 5,
-  "explode": [
-   30,
-   0,
-   105
-  ],
-  "part": "corner_post_x4",
-  "cat": "post"
- },
- "post_2": {
-  "step": 5,
-  "explode": [
-   -30,
-   0,
-   105
-  ],
-  "part": "corner_post_x4",
-  "cat": "post"
- },
- "post_3": {
-  "step": 5,
-  "explode": [
-   -30,
-   0,
-   105
-  ],
-  "part": "corner_post_x4",
-  "cat": "post"
- },
- "lever_right": {
-  "step": 6,
-  "explode": [
-   30,
-   0,
-   110
-  ],
-  "part": "lever_x2",
-  "cat": "lever"
- },
- "lever_left": {
-  "step": 6,
-  "explode": [
-   -30,
-   0,
-   110
-  ],
-  "part": "lever_x2",
-  "cat": "lever"
  }
 }

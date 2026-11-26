@@ -1,382 +1,437 @@
 """
-STEMIRAX-style 4-mirror periscope (DIY, printable) — parametric CadQuery model  (v2)
-Coordinate system: X lateral, Y = optical axis (+Y toward the scene), Z up.
-Interior floor top at z=0. Lens looks from -Y through the port at the back wall.
+STEMIRAX-style 4-mirror periscope (DIY, printable) — parametric CadQuery model  (v3)
+
+Coordinates: X lateral, Y = optical axis (+Y toward the scene), Z up.
+Interior floor top at z=0. Lens looks from -Y through the port in the back wall (y=0).
+
+v3 changes (after design audit):
+  * outer mirrors pivot at their back-inner end (no wall collision when converging), lock + scale near the front
+  * lid bosses moved out of the light path; port is a printable teardrop
+  * filter stage = 3 flat plates (no bridges), compact V-groove bearing ring, foot for 15 mm LWS or 19 mm studio rods
 
 Run:  python3 stemirax_diy.py   -> writes out/*.stl
 """
 import math, os
 import cadquery as cq
 
-# ---------------- PARAMETERS (mm) ----------------
-WALL = 3.0            # wall thickness
-H_IN = 120.0          # interior height
-Z_AX = 54.0           # optical axis height above interior floor
-PORT_D = 86.0         # lens port diameter
-GLASS_T = 2.0         # mirror glass thickness
-GROOVE = GLASS_T + 0.6
-
-# inner mirrors (V, apex toward lens)
-IN_L = 66.0           # length along mirror (tip must stay inside outer channel entrance)
-IN_H = 102.0          # glass height (matches common 156x102 first-surface panels)
-IN_APEX_Y = 6.0
-# outer mirrors
-OUT_L = 125.0
-OUT_H = 102.0
-OUT_BACK = (51.0, 6.0)        # back-inner end (x, y) for the RIGHT mirror
 S2 = math.sqrt(0.5)
-OUT_FRONT = (OUT_BACK[0] + OUT_L * S2, OUT_BACK[1] + OUT_L * S2)
-OUT_C = ((OUT_BACK[0] + OUT_FRONT[0]) / 2, (OUT_BACK[1] + OUT_FRONT[1]) / 2)  # pivot (center)
-SWING = 8.0           # degrees +-
-Y_FRONT = 98.0        # interior front edge (open)
-WALL_OFF = 0.139 * OUT_L / 2 + 4 + 3          # clearance from mirror line to wall (~15.7)
-WX0 = (OUT_C[0] + WALL_OFF * S2) - (OUT_C[1] - WALL_OFF * S2)   # wall line: x = y + WX0
-XB_IN = WX0                      # interior half width at y=0
-XF_IN = WX0 + Y_FRONT            # interior half width at front
-WOFF = WALL * math.sqrt(2)       # horizontal offset of outer wall face (45deg wall)
 
-RAIL = 8.0            # frame rail width (y, thickness across glass)
-RAIL_H = 8.0          # rail height
-GZ0 = RAIL_H - 2.5    # glass bottom edge (5.5)
-PIN_D = 6.0
+# ---------------- PARAMETERS (mm) ----------------
+WALL = 3.0
+GLASS_T = 2.0                 # mirror glass thickness
+GROOVE = GLASS_T + 0.6
+MIR_H = 102.0                 # glass height (all four mirrors)
+RAIL = 8.0                    # frame rail width (across the glass)
+RAIL_H = 8.0                  # rail height
+GZ0 = RAIL_H - 2.5            # glass bottom edge z (5.5)
+TOPZ = GZ0 + MIR_H - 2.5      # underside of top rails (105)
+H_IN = TOPZ + RAIL_H + 1.0    # interior height (114)
+Z_AX = GZ0 + MIR_H / 2        # optical axis height (56.5) = glass centre
+PORT_D = 86.0                 # lens port diameter
+
+# inner V (apex toward the lens)
+IN_L = 70.0
+IN_APEX_Y = 17.0                              # apex set forward so off-axis rays still reach the outer mirrors
+IN_TIP = (IN_L * S2, IN_APEX_Y + IN_L * S2)
+IN_POST = (IN_TIP[0] - RAIL / 2, IN_TIP[1])          # front post centre (right)
+
+# outer mirrors: pivot at the back-inner end, mirror runs at 45 deg from there
+OUT_L = 125.0
+OUT_PIV = (67.0, 7.0)                                 # mirror line: x = y + 60
+SWING_NEG, SWING_POS = 4.0, 8.0                       # degrees (diverge / converge)
+LOCK_LX, LOCK_LY = 85.0, 9.0                          # lock point in frame-local coords
+LOCK_R = math.hypot(LOCK_LX, LOCK_LY)
+LOCK_A0 = 45.0 + math.degrees(math.atan2(LOCK_LY, LOCK_LX))   # world angle of lock point at 0 deg (right side)
+
+Y_FRONT = 112.0               # interior front edge (open)
+WALL_OFF = 15.7               # clearance mirror line -> side wall
+WX0 = (OUT_PIV[0] - OUT_PIV[1]) + WALL_OFF * math.sqrt(2)     # side wall inner line: x = y + WX0
+XB_IN = WX0
+XF_IN = WX0 + Y_FRONT
+WOFF = WALL * math.sqrt(2)
+
 M3 = 3.4
 M3_TAP = 2.6
-LOCK_LX = -42.0       # lock point along rail from pivot (negative = toward back/inner end)
-LOCK_LY = 9.0         # lock point offset from glass plane (toward box interior)
-LOCK_R = math.hypot(LOCK_LX, LOCK_LY)
-LOCK_ANG = math.degrees(math.atan2(LOCK_LX * S2 + LOCK_LY * S2, LOCK_LX * S2 - LOCK_LY * S2))  # in CAD coords (right side)
 
-# rotor / stator (behind back wall, y<0)
-Y_BW = -WALL                       # back wall outer face
-FILT_W, FILT_T, FILT_DEPTH = 102.0, 2.8, 100.0
-BLK_R = 75.0                       # filter stage cylinder radius
-BLK_Y1 = Y_BW - 13.0               # filter block back face
-GEAR_R, GEAR_Y1 = 76.0, BLK_Y1 - 7.0      # 0.8 MOD gear, 190 teeth
-NECK_R, NECK_Y1 = 76.0, GEAR_Y1 - 4.0
-FLG_R, FLG_Y1 = 83.0, NECK_Y1 - 6.0       # bearing flange
-STA_OD, STA_LIP_R, STA_GRV_R = 184.0, 77.0, 85.0
-STA_Y0, STA_Y1 = GEAR_Y1 - 0.5, FLG_Y1 - 3.0   # stator front / back faces
+# stack behind the back wall (y < -WALL): filter plates, rotor, stator
+Y_BW = -WALL
+SP_T, LIP_T = 2.8, 2.0
+Y_FP0 = Y_BW - (SP_T + LIP_T + SP_T)       # rotor face plate front (-10.6)
+FP_T, GEAR_T, NECK_T, CONE_T, FLG_T = 6.0, 8.0, 4.0, 6.0, 3.0
+Y_FP1 = Y_FP0 - FP_T
+Y_G1 = Y_FP1 - GEAR_T
+Y_N1 = Y_G1 - NECK_T
+Y_C1 = Y_N1 - CONE_T
+Y_R1 = Y_C1 - FLG_T                         # rotor back face (-37.6)
+FP_HW, FP_ZB, FP_ZT = 66.0, -58.0, 56.0     # filter-stage rectangle (rel. to axis in z)
+FILT_HW, FILT_ZB = 51.0, -52.0              # slot for 100 mm filters
+GEAR_R, GEAR_N = 70.0, 175                  # 0.8 MOD
+NECK_R, FLG_R = 51.0, 57.0
+BOLTS = [(56.0, 33.0), (56.0, -33.0)]       # stack bolts (x, z rel. axis), mirrored in x
+STA_R = 66.0
+STA_F, STA_B = Y_G1 - 0.5, Y_R1 - 2.5       # stator front / back faces
+STA_C = 0.5                                  # bearing clearance
 
 OUT = "out"
 os.makedirs(OUT, exist_ok=True)
 
 
+# ---------------- helpers ----------------
 def wp_xy(z=0):
     return cq.Workplane("XY").workplane(offset=z)
 
 
-def poly_prism(pts, z0, h):
-    return wp_xy(z0).polyline(pts).close().extrude(h)
+def box3(x0, x1, y0, y1, z0, z1):
+    return wp_xy(z0).center((x0 + x1) / 2, (y0 + y1) / 2).rect(x1 - x0, y1 - y0).extrude(z1 - z0)
+
+
+def cyl_z(r, z0, z1, cx=0, cy=0):
+    return wp_xy(z0).center(cx, cy).circle(r).extrude(z1 - z0)
 
 
 def cyl_y(r, y0, y1, cx=0, cz=Z_AX):
-    """cylinder along Y from y0 to y1 (y0<y1)"""
-    return (cq.Workplane("XZ").workplane(offset=-y1).center(cx, cz).circle(r).extrude(y1 - y0))
+    return cq.Workplane("XZ").workplane(offset=-y1).center(cx, cz).circle(r).extrude(y1 - y0)
 
 
-def box_y(w, h, y0, y1, cx=0, cz=Z_AX):
-    return cq.Workplane("XZ").workplane(offset=-y1).center(cx, cz).rect(w, h).extrude(y1 - y0)
+def poly_y(pts, y0, y1):
+    """prism along Y from polygon given in (x, z)"""
+    return cq.Workplane("XZ").workplane(offset=-y1).polyline(pts).close().extrude(y1 - y0)
 
 
-FLAT_Y = PIN_D / 2 - 0.8      # D-flat position (2.2)
-TICK_R0 = LOCK_R + 26         # scale ticks start radius (beyond lever tip)
+def poly_z(pts, z0, z1):
+    return wp_xy(z0).polyline(pts).close().extrude(z1 - z0)
 
 
-def d_prism(z0, h, r, flat_y, cx=0, cy=0):
-    """cylinder with one flat at y = flat_y (D shape), from z0, height h"""
-    c = cq.Workplane("XY").workplane(offset=z0).center(cx, cy).circle(r).extrude(h)
-    cut = cq.Workplane("XY").workplane(offset=z0 - 1).center(cx, cy + flat_y + 5).rect(2 * r + 2, 10).extrude(h + 2)
-    return c.cut(cut)
+def revolve_y(pts):
+    """solid of revolution about the optical axis from (r, y) profile"""
+    return cq.Workplane("XY").polyline(pts).close().revolve(360, (0, 0, 0), (0, 1, 0)).translate((0, 0, Z_AX))
 
 
-LID_BOSSES = [(XB_IN - 5, 5), (XF_IN - 30, Y_FRONT - 6), (6, 5)]
+def loc2w(x, y, ang=0.0):
+    """outer-frame local coords -> world (right side), optionally rotated by ang degrees about the pivot"""
+    a = math.radians(45 + ang)
+    return (OUT_PIV[0] + x * math.cos(a) - y * math.sin(a), OUT_PIV[1] + x * math.sin(a) + y * math.cos(a))
 
 
-# ---------------- BODY HALF (right, x>=0) ----------------
-def body_half():
-    xb_o, xf_o = XB_IN + WOFF, XF_IN + WOFF
-    outer = [(0, -WALL), (xb_o - WALL, -WALL), (xf_o, Y_FRONT), (0, Y_FRONT)]
-    b = poly_prism(outer, -WALL, H_IN + WALL)
-    inner = [(-1, 0), (XB_IN, 0), (XF_IN + 2, Y_FRONT + 2), (-1, Y_FRONT + 2)]
-    b = b.cut(poly_prism(inner, 0, H_IN + 2))
-    for (x, y) in LID_BOSSES:                       # screw bosses for lid
-        b = b.union(wp_xy(0).center(x, y).rect(10, 10).extrude(H_IN))
-        b = b.cut(wp_xy(H_IN - 12).center(x, y).circle(M3_TAP / 2).extrude(13))
-    b = b.cut(wp_xy(-WALL - 1).center(*OUT_C).circle(PIN_D / 2 + 0.25).extrude(WALL + 2))   # pivot hole
-    b = b.cut(wp_xy(-WALL - 1).center(25, 31).circle(M3 / 2).extrude(WALL + 2))             # inner frame screw
-    for (x, z) in [(50, Z_AX + 48), (50, Z_AX - 48)]:                                        # rotor screws
-        b = b.cut(cyl_y(M3 / 2, -WALL - 1, 1, cx=x, cz=z))
-    b = b.cut(cyl_y(PORT_D / 2 + 2, -WALL - 1, 1))                                           # port
-    for y in (20, 70):                                                                        # joint plate
-        b = b.cut(wp_xy(-WALL - 1).center(7, y).circle(M3 / 2).extrude(WALL + 2))
-    b = b.cut(cyl_y(M3 / 2, -WALL - 1, 1, cx=8, cz=Z_AX + 50))
-    b = b.cut(cyl_y(M3 / 2, -WALL - 1, 1, cx=8, cz=Z_AX - 50))
-    try:
-        b = b.edges("|Z").edges(cq.selectors.BoxSelector((xb_o - 40, -10, -10), (xf_o + 10, Y_FRONT + 10, H_IN + 10))).fillet(2)
-    except Exception:
-        pass
-    return b
-
-
-def joint_plate():
-    p = wp_xy(-WALL - 3).rect(30, 100).extrude(3).translate((0, 46, 0))
-    for x in (-7, 7):
-        for y in (20, 70):
-            p = p.cut(wp_xy(-WALL - 4).center(x, y).circle(M3 / 2).extrude(5))
-    return p
-
-
-# ---------------- LID HALF ----------------
-def lid_half():
-    xb_o, xf_o = XB_IN + WOFF, XF_IN + WOFF
-    pts = [(0, -WALL), (xb_o - WALL, -WALL), (xf_o, Y_FRONT), (0, Y_FRONT)]
-    l = poly_prism(pts, H_IN, WALL)
-    for (x, y) in LID_BOSSES:
-        l = l.cut(wp_xy(H_IN - 1).center(x, y).circle(M3 / 2).extrude(WALL + 2))
-        l = l.cut(wp_xy(H_IN + WALL - 1.2).center(x, y).circle(3.2).extrude(2))
-    l = l.cut(wp_xy(H_IN - 1).center(*OUT_C).circle(PIN_D / 2 + 0.3).extrude(WALL + 2))     # pivot pin hole
-    cx, cy = OUT_C
-    a0 = LOCK_ANG
-    pts_arc = []
-    n = 24
-    for i in range(n + 1):
-        a = math.radians(a0 - (SWING + 1) + i * 2 * (SWING + 1) / n)
-        pts_arc.append((cx + LOCK_R * math.cos(a), cy + LOCK_R * math.sin(a)))
-    arc = wp_xy(H_IN - 1).polyline(pts_arc).offset2D(M3 / 2 + 0.1).extrude(WALL + 2)
-    l = l.cut(arc)
-    # scale: ticks every 2 deg, labels every 4 deg (engraved 0.6 mm)
-    for d in range(-int(SWING), int(SWING) + 1, 2):
-        a = math.radians(a0 + d)
-        r1, r2 = TICK_R0, TICK_R0 + (5.0 if d % 4 == 0 else 3.5)
-        rm = (r1 + r2) / 2
-        tick = (wp_xy(H_IN + WALL - 0.6).center(cx + rm * math.cos(a), cy + rm * math.sin(a))
-                .rect(r2 - r1, 0.7).extrude(1))
-        tick = tick.rotate((cx + rm * math.cos(a), cy + rm * math.sin(a), 0),
-                           (cx + rm * math.cos(a), cy + rm * math.sin(a), 1), a0 + d)
-        l = l.cut(tick)
-        if d % 4 == 0:
-            rt = TICK_R0 + 10
-            t = (cq.Workplane("XY").workplane(offset=H_IN + WALL - 0.6)
-                 .center(cx + rt * math.cos(a), cy + rt * math.sin(a))
-                 .text(str(d), 4.5, 1, kind="bold", halign="center", valign="center"))
-            t = t.rotate((cx + rt * math.cos(a), cy + rt * math.sin(a), 0),
-                         (cx + rt * math.cos(a), cy + rt * math.sin(a), 1), a0 + 90 + d)
-            l = l.cut(t)
-    l = l.cut(wp_xy(H_IN - 1).center(xf_o - 12, Y_FRONT - 12).circle(M3 / 2).extrude(WALL + 2))   # corner posts
-    l = l.cut(wp_xy(H_IN - 1).center(xf_o - 26, Y_FRONT - 12).circle(M3 / 2).extrude(WALL + 2))
-    for y in (30, 80):                                                                           # joint strip
-        l = l.cut(wp_xy(H_IN - 1).center(7, y).circle(M3 / 2).extrude(WALL + 2))
-    return l
-
-
-def lid_joint_strip():
-    p = wp_xy(H_IN + WALL).rect(30, 70).extrude(2.5).translate((0, 55, 0))
-    for x in (-7, 7):
-        for y in (30, 80):
-            p = p.cut(wp_xy(H_IN).center(x, y).circle(M3 / 2).extrude(10))
-    return p
-
-
-# ---------------- OUTER MIRROR FRAME (right) ----------------
-def outer_frame():
-    """C-frame: bottom rail + top rail + back-inner post. Glass slides in from the front end.
-    Local: x along mirror (0 = back-inner end), y = across glass, z up. Then rotated 45deg to place."""
-    L = OUT_L
-    top_z = GZ0 + OUT_H - 2.5                       # top rail bottom (108)
-    f = cq.Workplane("XY").center(L / 2, 0).rect(L, RAIL).extrude(RAIL_H)                                 # bottom rail
-    f = f.union(cq.Workplane("XY").workplane(offset=top_z).center(L / 2, 0).rect(L, RAIL).extrude(RAIL_H))  # top rail
-    f = f.union(cq.Workplane("XY").center(RAIL / 2, 0).rect(RAIL, RAIL).extrude(top_z + RAIL_H))           # back post
-    # lock tab on top rail (toward interior, +y)
-    f = f.union(cq.Workplane("XY").workplane(offset=top_z).center(L / 2 + LOCK_LX, 7).rect(14, 14).extrude(RAIL_H))
-    # glass groove: from GZ0 up to 3 mm above the glass top
-    f = f.cut(cq.Workplane("XY").workplane(offset=GZ0).center(L / 2 + RAIL, 0).rect(L, GROOVE).extrude(OUT_H + 0.5))
-    # pivot pin holes (bottom: round, blind; top: D-shaped, blind)
-    f = f.cut(cq.Workplane("XY").workplane(offset=-1).center(L / 2, 0).circle(PIN_D / 2).extrude(GZ0 - 0.5 + 1))
-    f = f.cut(d_prism(top_z + RAIL_H - 4.5, 5.5, PIN_D / 2 - 0.05, FLAT_Y, cx=L / 2, cy=0))
-    # lock screw hole + nut trap in the tab
-    f = f.cut(cq.Workplane("XY").workplane(offset=top_z - 1).center(L / 2 + LOCK_LX, LOCK_LY).circle(M3 / 2).extrude(RAIL_H + 2))
-    f = f.cut(cq.Workplane("XY").workplane(offset=top_z + RAIL_H - 2.6).center(L / 2 + LOCK_LX, LOCK_LY).polygon(6, 6.4).extrude(3))
-    # glass retainer screw at front end (M3 self-tap into bottom rail, from the front)
-    f = f.cut(cq.Workplane("YZ").workplane(offset=L - 6).center(0, RAIL_H / 2 + 2).circle(M3_TAP / 2).extrude(7))
-    f = f.rotate((0, 0, 0), (0, 0, 1), 45).translate((OUT_BACK[0], OUT_BACK[1], 0))
-    return f
-
-
-def pin_bottom():
-    return cq.Workplane("XY").circle(PIN_D / 2 - 0.15).extrude(WALL + GZ0 - 0.5 - 0.3)        # 7.7 mm
-
-
-def pin_top():
-    L = 4.5 + (H_IN - (GZ0 + OUT_H - 2.5 + RAIL_H)) + WALL + 4 + 0.5                            # 16 mm
-    return d_prism(0, L, PIN_D / 2 - 0.15, FLAT_Y - 0.15)
-
-
-def lever():
-    """index lever on top of lid: D-hole on pivot pin, hole for M3 thumbscrew at LOCK_R, pointer.
-    Local: pivot at origin, lock hole at (LOCK_R, 0), pointer beyond."""
-    t = 4.0
-    L = LOCK_R + 12
-    lv = (cq.Workplane("XY").center(L / 2 - 6, 0).rect(L + 12, 10).extrude(t).edges("|Z").fillet(4))
-    lv = lv.cut(d_prism(-1, t + 2, PIN_D / 2 + 0.15, FLAT_Y + 0.15))
-    lv = lv.cut(cq.Workplane("XY").workplane(offset=-1).center(LOCK_R, 0).circle(M3 / 2).extrude(t + 2))
-    tip = cq.Workplane("XY").polyline([(L + 4, -2.5), (L + 12, 0), (L + 4, 2.5)]).close().extrude(t)
-    return lv.union(tip)
-
-
-# ---------------- INNER V FRAME (front drawer) ----------------
-def _vrot(obj, sign, ay):
-    return obj.rotate((0, 0, 0), (0, 0, 1), 135 if sign < 0 else 45).translate((0, ay, 0))
-
-
-def inner_frame():
-    d = IN_L * S2
-    ay = IN_APEX_Y
-    post_h = GZ0 + IN_H - 2.0                      # 108.5: top rail sits here
-    f = None
-    for sign in (-1, 1):
-        r = _vrot(cq.Workplane("XY").center(IN_L / 2, 0).rect(IN_L, RAIL).extrude(RAIL_H), sign, ay)
-        f = r if f is None else f.union(r)
-    for sx in (-1, 1):                                                                     # front posts
-        f = f.union(cq.Workplane("XY").center(sx * d, ay + d).rect(RAIL, RAIL).extrude(post_h))
-    f = f.union(cq.Workplane("XY").center(0, ay + d + 1).rect(2 * d + RAIL, 2.4).extrude(post_h))   # baffle
-    for sign in (-1, 1):                                                                   # grooves
-        g = cq.Workplane("XY").workplane(offset=GZ0).center(IN_L / 2 + 1, 0).rect(IN_L + 2, GROOVE).extrude(post_h)
-        f = f.cut(_vrot(g, sign, ay))
-    for (x, y) in [(-d, ay + d), (d, ay + d)]:                                             # top rail screws
-        f = f.cut(cq.Workplane("XY").workplane(offset=post_h - 10).center(x, y).circle(M3_TAP / 2).extrude(11))
-    for sx in (-1, 1):                                                                     # floor screws
-        f = f.cut(cq.Workplane("XY").workplane(offset=-1).center(sx * 25, 31).circle(M3_TAP / 2).extrude(5.5))
-    return f
-
-
-def inner_top():
-    d = IN_L * S2
-    ay = IN_APEX_Y
-    z0 = GZ0 + IN_H - 2.0
-    t = None
-    for sign in (-1, 1):
-        r = _vrot(cq.Workplane("XY").workplane(offset=z0).center(IN_L / 2 + 2, 0).rect(IN_L + 10, RAIL).extrude(4), sign, ay)
-        t = r if t is None else t.union(r)
-    for (x, y) in [(-d, ay + d), (d, ay + d)]:
-        t = t.cut(cq.Workplane("XY").workplane(offset=z0 - 1).center(x, y).circle(M3 / 2).extrude(6))
-    for sign in (-1, 1):
-        g = cq.Workplane("XY").workplane(offset=z0 - 1).center(IN_L / 2 + 1, 0).rect(IN_L + 2, GROOVE).extrude(3.5)
-        t = t.cut(_vrot(g, sign, ay))
-    return t
-
-
-# ---------------- ROTOR (filter stage + gear + bearing flange) ----------------
-def gear_profile_pts(r_pitch, n, mod=0.8):
-    ra, rr = r_pitch + mod, r_pitch - 1.25 * mod
-    pts = []
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        da = 2 * math.pi / n
-        for (rr_, frac) in [(rr, 0.0), (rr, 0.2), (ra, 0.35), (ra, 0.65), (rr, 0.8)]:
-            ang = a + frac * da
-            pts.append((rr_ * math.cos(ang), rr_ * math.sin(ang)))
-    return pts
-
-
-def rotor():
-    r = cyl_y(BLK_R, BLK_Y1, Y_BW)
-    for yc in (Y_BW - 4.0, Y_BW - 9.0):                                                   # filter slots
-        s = box_y(FILT_W, FILT_DEPTH + 10, yc - FILT_T / 2, yc + FILT_T / 2, cz=Z_AX - 50 + (FILT_DEPTH + 10) / 2 - 1)
-        r = r.cut(s)
-    g = (cq.Workplane("XZ").workplane(offset=-BLK_Y1).center(0, Z_AX)
-         .polyline(gear_profile_pts(GEAR_R, 190)).close().extrude(BLK_Y1 - GEAR_Y1))
-    r = r.union(g)
-    r = r.union(cyl_y(NECK_R, NECK_Y1, GEAR_Y1))
-    r = r.union(cyl_y(FLG_R, FLG_Y1, NECK_Y1))
-    r = r.cut(cyl_y(PORT_D / 2, FLG_Y1 - 1, Y_BW + 1))                                      # port
-    r = r.cut(cyl_y(PORT_D / 2 + 3, FLG_Y1 - 1, FLG_Y1 + 3))                                # reducer seat
-    for (x, z) in [(50, Z_AX + 48), (-50, Z_AX + 48), (50, Z_AX - 48), (-50, Z_AX - 48)]:  # to back wall
-        r = r.cut(cyl_y(M3_TAP / 2, BLK_Y1 - 1, Y_BW + 1, cx=x, cz=z))
-    for x in (-45, 45):                                                                     # filter retainers
-        r = r.cut(cq.Workplane("XY").workplane(offset=Z_AX + 50).center(x, Y_BW - 6.5).circle(M3_TAP / 2).extrude(13))
-    return r
-
-
-def reducer_ring(inner_d):
-    y0, y1 = FLG_Y1, FLG_Y1 + 3
-    return cyl_y(PORT_D / 2 + 3 - 0.2, y0, y1).cut(cyl_y(inner_d / 2, y0 - 1, y1 + 1))
-
-
-def stator_half(top: bool):
-    y0, y1 = STA_Y1, STA_Y0
-    s = cyl_y(STA_OD / 2, y0, y1)
-    s = s.cut(cyl_y(STA_LIP_R, y0 - 1, y1 + 1))
-    s = s.cut(cyl_y(STA_GRV_R, FLG_Y1 - 1.0, NECK_Y1 + 1.0))
-    for sx in (-1, 1):
-        s = s.union(box_y(22, 12, y0, y1, cx=sx * (STA_OD / 2 + 4), cz=Z_AX))
-        s = s.cut(cq.Workplane("XY").workplane(offset=Z_AX - 20).center(sx * (STA_OD / 2 + 6), (y0 + y1) / 2).circle(M3 / 2).extrude(40))
-    foot = box_y(60, 14, y0 - 6, y1 + 6, cz=Z_AX - STA_OD / 2 - 4)
-    for (x, dia) in [(-15, 6.6), (0, 9.8), (15, 6.6)]:
-        foot = foot.cut(cq.Workplane("XY").workplane(offset=Z_AX - STA_OD / 2 - 20).center(x, (y0 + y1) / 2).circle(dia / 2).extrude(30))
-    s = s.union(foot)
-    half = box_y(400, 200, y0 - 20, y1 + 20, cz=Z_AX + (100 if top else -100))
-    return s.intersect(half)
-
-
-def corner_post():
-    p = cq.Workplane("XY").circle(4.5).extrude(26)
-    for i in range(18):
-        a = math.radians(i * 20)
-        p = p.cut(cq.Workplane("XY").center(4.5 * math.cos(a), 4.5 * math.sin(a)).circle(0.8).extrude(26))
-    return p.cut(cq.Workplane("XY").workplane(offset=-1).circle(M3_TAP / 2).extrude(12))
-
-
-# ---------------- MIRROR GLASS (reference, not printed) ----------------
-def glass_outer():
-    gl = OUT_L - RAIL - 8
-    g = cq.Workplane("XY").workplane(offset=GZ0).center(RAIL + 1 + gl / 2, 0).rect(gl, GLASS_T).extrude(OUT_H)
-    return g.rotate((0, 0, 0), (0, 0, 1), 45).translate((OUT_BACK[0], OUT_BACK[1], 0))
-
-
-def glass_inner(sign):
-    g = cq.Workplane("XY").workplane(offset=GZ0).center(IN_L / 2 + 1, 0).rect(IN_L - 2, GLASS_T).extrude(IN_H)
-    return _vrot(g, sign, IN_APEX_Y)
+def place_outer(obj, ang=0.0):
+    return obj.rotate((0, 0, 0), (0, 0, 1), 45 + ang).translate((OUT_PIV[0], OUT_PIV[1], 0))
 
 
 def mirror_x(obj):
     return obj.mirror("YZ")
 
 
-def lever_placed(right=True):
-    lv = lever().rotate((0, 0, 0), (0, 0, 1), LOCK_ANG).translate((OUT_C[0], OUT_C[1], H_IN + WALL + 0.3))
-    return lv if right else mirror_x(lv)
+def vrot(obj, sign):
+    return obj.rotate((0, 0, 0), (0, 0, 1), 135 if sign < 0 else 45).translate((0, IN_APEX_Y, 0))
 
 
+B_BACK = loc2w(25, -11.7)                                   # lid boss in the dead zone behind the outer mirror
+B_FRONT = (103 + WX0 - 4 * S2, 103 + 4 * S2)                # lid boss on the side wall near the front
+BODY_OUTLINE = [(0, -WALL), (XB_IN + WOFF - WALL, -WALL), (XF_IN + WOFF, Y_FRONT), (0, Y_FRONT)]
+
+
+# ---------------- BODY HALF (right, x >= 0) ----------------
+def body_half():
+    b = poly_z(BODY_OUTLINE, -WALL, H_IN)
+    b = b.cut(poly_z([(-1, 0), (XB_IN, 0), (XF_IN + 2, Y_FRONT + 2), (-1, Y_FRONT + 2)], 0, H_IN + 2))
+    for c in (B_BACK, B_FRONT):                                         # lid bosses (outside the light path)
+        b = b.union(cyl_z(4.5, 0, H_IN, *c))
+    b = b.intersect(poly_z(BODY_OUTLINE, -WALL, H_IN))
+    for c in (B_BACK, B_FRONT):
+        b = b.cut(cyl_z(M3_TAP / 2, H_IN - 12, H_IN + 1, *c))
+    b = b.union(cyl_z(2.5, 0, 4.5, *OUT_PIV))                           # pivot stub for the outer frame
+    # lens port: circle + 45 deg roof (printable without support, open to the top edge)
+    r = PORT_D / 2 + 2
+    b = b.cut(cyl_y(r, -WALL - 1, 1))
+    b = b.cut(poly_y([(-r * S2, Z_AX + r * S2), (r * S2, Z_AX + r * S2), (0, Z_AX + r / S2)], -WALL - 1, 1))
+    for (x, dz) in BOLTS:                                                # stack bolts
+        b = b.cut(cyl_y(M3 / 2, -WALL - 1, 1, cx=x, cz=Z_AX + dz))
+    for y in (20, 70):                                                   # joint plate: countersunk M3 from inside
+        b = b.cut(cyl_z(M3 / 2, -WALL - 1, 1, 7, y))
+        b = b.cut(cq.Solid.makeCone(1.7, 3.4, 1.7, cq.Vector(7, y, -1.7), cq.Vector(0, 0, 1)))
+    b = b.cut(cyl_z(M3 / 2, -WALL - 1, 1, 25, IN_APEX_Y + 25))                      # inner drawer screw (from below)
+    return b
+
+
+def joint_plate():
+    t = 4.5
+    p = box3(-15, 15, 2, 96, -WALL - t, -WALL)
+    for x in (-7, 7):
+        for y in (20, 70):
+            p = p.cut(cyl_z(M3 / 2, -WALL - t - 1, -WALL + 1, x, y))
+            p = p.cut(wp_xy(-WALL - t - 0.01).center(x, y).polygon(6, 6.4).extrude(2.4))
+    return p
+
+
+# ---------------- LID ----------------
+def _lid_blank():
+    l = poly_z(BODY_OUTLINE, H_IN, H_IN + WALL)
+    for c in (B_BACK, B_FRONT, IN_POST):
+        l = l.cut(cyl_z(M3 / 2, H_IN - 1, H_IN + WALL + 1, *c))
+        l = l.cut(cyl_z(3.2, H_IN + WALL - 1.0, H_IN + WALL + 1, *c))
+    l = l.cut(cyl_z(3.2, H_IN - 1, H_IN + WALL + 1, *OUT_PIV))          # top pivot pin
+    pts = []                                                             # lock slot (arc about the pivot)
+    a_lo, a_hi, n = LOCK_A0 - SWING_NEG - 3.4, LOCK_A0 + SWING_POS + 3.4, 32
+    for i in range(n + 1):
+        a = math.radians(a_lo + (a_hi - a_lo) * i / n)
+        pts.append((OUT_PIV[0] + LOCK_R * math.cos(a), OUT_PIV[1] + LOCK_R * math.sin(a)))
+    l = l.cut(wp_xy(H_IN - 1).polyline(pts).offset2D(M3 / 2 + 0.2).extrude(WALL + 2))
+    for d in range(-int(SWING_NEG), int(SWING_POS) + 1):                 # scale ticks, 1 deg
+        a = LOCK_A0 + d
+        r1 = LOCK_R + 11.0
+        r2 = r1 + (4.5 if d % 4 == 0 else (3.2 if d % 2 == 0 else 2.2))
+        rm = (r1 + r2) / 2
+        c = (OUT_PIV[0] + rm * math.cos(math.radians(a)), OUT_PIV[1] + rm * math.sin(math.radians(a)))
+        t = wp_xy(H_IN + WALL - 0.6).center(*c).rect(r2 - r1, 0.6).extrude(1)
+        l = l.cut(t.rotate((c[0], c[1], 0), (c[0], c[1], 1), a))
+    for y in (40, 95):                                                   # joint strip
+        l = l.cut(cyl_z(M3 / 2, H_IN - 1, H_IN + WALL + 1, 7, y))
+    return l
+
+
+def lid_half(right=True):
+    l = _lid_blank()
+    if not right:
+        l = mirror_x(l)
+    sx = 1 if right else -1
+    for d in (-4, 0, 4, 8):                                              # labels (never mirrored)
+        a = math.radians(LOCK_A0 + d)
+        c = (sx * (OUT_PIV[0] + (LOCK_R + 20) * math.cos(a)), OUT_PIV[1] + (LOCK_R + 20) * math.sin(a))
+        l = l.cut(wp_xy(H_IN + WALL - 0.6).center(*c).text(str(d), 4.6, 1, kind="bold", halign="center", valign="center"))
+    return l
+
+
+def lid_joint_strip():
+    p = box3(-15, 15, 30, 105, H_IN + WALL, H_IN + WALL + 2.5)
+    for x in (-7, 7):
+        for y in (40, 95):
+            p = p.cut(cyl_z(M3 / 2, H_IN, H_IN + 10, x, y))
+    return p
+
+
+# ---------------- OUTER MIRROR FRAME (local: origin = pivot, x along mirror, +y = reflective/interior side) ----------------
+def outer_frame_local():
+    f = None
+    for z0 in (0, TOPZ):
+        r = box3(0, OUT_L, -RAIL / 2, RAIL / 2, z0, z0 + RAIL_H).union(cyl_z(5.5, z0, z0 + RAIL_H))
+        f = r if f is None else f.union(r)
+    f = f.cut(box3(-10, 10, -10, -RAIL / 2, -1, TOPZ + RAIL_H + 1))                     # flat back (print face)
+    f = f.union(box3(-4, 14, -RAIL / 2, -GROOVE / 2, 0, TOPZ + RAIL_H))                 # back post, behind the glass
+    f = f.union(box3(LOCK_LX - 7, LOCK_LX + 7, RAIL / 2, 16, TOPZ, TOPZ + RAIL_H))      # lock tab
+    f = f.cut(box3(-3.5, OUT_L + 1, -GROOVE / 2, GROOVE / 2, GZ0, TOPZ + 3))            # glass channel (open at front)
+    f = f.cut(cyl_z(2.75, -1, 5.0))                                                      # floor stub socket
+    f = f.cut(cyl_z(3.0, TOPZ + 3.5, TOPZ + RAIL_H + 1))                                 # top pin socket
+    f = f.cut(cyl_z(M3 / 2, TOPZ - 1, TOPZ + RAIL_H + 1, LOCK_LX, LOCK_LY))              # lock screw
+    f = f.cut(box3(LOCK_LX - 2.9, LOCK_LX + 2.9, LOCK_LY - 3.3, 17, TOPZ + RAIL_H - 4.6, TOPZ + RAIL_H - 2.0))  # nut slot
+    f = f.cut(cq.Workplane("XZ").workplane(offset=-5).center(OUT_L - 1.5, 6.8).circle(M3_TAP / 2).extrude(10))  # glass retainer
+    return f
+
+
+def outer_frame(right=True):
+    f = place_outer(outer_frame_local())
+    return f if right else mirror_x(f)
+
+
+def glass_outer(right=True, ang=0.0):
+    g = place_outer(box3(-3, OUT_L - 3, -GLASS_T / 2, GLASS_T / 2, GZ0, GZ0 + MIR_H), ang)
+    return g if right else mirror_x(g)
+
+
+def pin_top():
+    """headed pivot pin, print orientation: head down"""
+    return cyl_z(5.0, 0, 1.5).union(cyl_z(2.85, 1.5, 1.5 + WALL + 1.0 + 4.3))
+
+
+def pin_top_placed(right=True):
+    p = pin_top().rotate((0, 0, 0), (1, 0, 0), 180).translate((OUT_PIV[0], OUT_PIV[1], H_IN + WALL + 1.5))
+    return p if right else mirror_x(p)
+
+
+def cursor():
+    """index cursor riding in the lid slot; assembly orientation (key down). +x = radially outward."""
+    c = box3(-7, 5, -6, 6, 0, 3).union(poly_z([(5, -3), (9.5, 0), (5, 3)], 0, 3))
+    for y0, y1 in ((2.4, 4.5), (-4.5, -2.4)):
+        c = c.union(box3(-1.5, 1.5, y0, y1, -1.6, 0))
+    return c.cut(cyl_z(M3 / 2, -2, 4))
+
+
+def cursor_placed(right=True, ang=0.0):
+    a = LOCK_A0 + ang
+    c = cursor().rotate((0, 0, 0), (0, 0, 1), a).translate(
+        (OUT_PIV[0] + LOCK_R * math.cos(math.radians(a)), OUT_PIV[1] + LOCK_R * math.sin(math.radians(a)), H_IN + WALL + 0.2))
+    return c if right else mirror_x(c)
+
+
+# ---------------- INNER V (front drawer) ----------------
+def inner_frame():
+    f = None
+    for s in (-1, 1):
+        r = vrot(box3(0, IN_L + 2, -RAIL / 2, RAIL / 2, 0, RAIL_H), s)
+        f = r if f is None else f.union(r)
+        f = f.union(box3(s * IN_POST[0] - 4, s * IN_POST[0] + 4, IN_POST[1] - 4, IN_POST[1] + 4, 0, TOPZ))
+    f = f.union(box3(-IN_TIP[0], IN_TIP[0], IN_POST[1] + 4 - 2.4, IN_POST[1] + 4, 0, TOPZ))   # front panel
+    for s in (-1, 1):
+        f = f.cut(vrot(box3(0, IN_L - 0.2, -GROOVE / 2, GROOVE / 2, GZ0, TOPZ + 5), s))
+        f = f.cut(cyl_z(M3_TAP / 2, TOPZ - 10, TOPZ + 1, s * IN_POST[0], IN_POST[1]))
+        f = f.cut(cyl_z(M3_TAP / 2, -1, 5.0, s * 25, IN_APEX_Y + 25))
+    return f
+
+
+def inner_top():
+    z0, z1 = TOPZ, TOPZ + 8.5
+    t = box3(-IN_TIP[0], IN_TIP[0], IN_POST[1], IN_POST[1] + 4, z0, z1)
+    for s in (-1, 1):
+        t = t.union(vrot(box3(0, IN_L + 2, -RAIL / 2, RAIL / 2, z0, z1), s))
+        t = t.union(box3(s * IN_POST[0] - 4, s * IN_POST[0] + 4, IN_POST[1] - 4, IN_POST[1] + 4, z0, z1))
+    for s in (-1, 1):
+        t = t.cut(vrot(box3(0, IN_L - 0.2, -GROOVE / 2, GROOVE / 2, z0 - 1, z0 + 3), s))
+        t = t.cut(cyl_z(M3 / 2, z0 - 1, z1 + 1, s * IN_POST[0], IN_POST[1]))
+    return t
+
+
+def glass_inner(s):
+    return vrot(box3(1, IN_L - 1, -GLASS_T / 2, GLASS_T / 2, GZ0, GZ0 + MIR_H), s)
+
+
+# ---------------- FILTER STAGE (3 flat plates between back wall and rotor) ----------------
+def _stage_outline(y0, y1):
+    p = box3(-FP_HW, FP_HW, y0, y1, Z_AX + FP_ZB, Z_AX + FP_ZT)
+    return p.intersect(cyl_y(86, y0 - 1, y1 + 1))
+
+
+def _stage_plate(y0, y1, half_w, zb):
+    p = _stage_outline(y0, y1).cut(box3(-half_w, half_w, y0 - 1, y1 + 1, Z_AX + zb, Z_AX + FP_ZT + 5))
+    for (x, dz) in BOLTS:
+        for s in (-1, 1):
+            p = p.cut(cyl_y(M3 / 2, y0 - 1, y1 + 1, cx=s * x, cz=Z_AX + dz))
+    return p
+
+
+def filter_spacer(slot=1):
+    y1 = Y_BW if slot == 1 else Y_BW - SP_T - LIP_T
+    return _stage_plate(y1 - SP_T, y1, FILT_HW, FILT_ZB)
+
+
+def filter_lip():
+    y1 = Y_BW - SP_T
+    return _stage_plate(y1 - LIP_T, y1, FILT_HW - 5, FILT_ZB + 6)
+
+
+# ---------------- ROTOR ----------------
+def gear_profile_pts(r_pitch, n, mod=0.8):
+    ra, rr = r_pitch + mod, r_pitch - 1.25 * mod
+    pts = []
+    for i in range(n):
+        a, da = 2 * math.pi * i / n, 2 * math.pi / n
+        for (r_, frac) in [(rr, 0.0), (rr, 0.2), (ra, 0.35), (ra, 0.65), (rr, 0.8)]:
+            pts.append((r_ * math.cos(a + frac * da), r_ * math.sin(a + frac * da)))
+    return pts
+
+
+def rotor():
+    r = _stage_outline(Y_FP1, Y_FP0).union(cyl_y(72, Y_FP1, Y_FP0))                      # face plate
+    r = r.union(cq.Workplane("XZ").workplane(offset=-Y_FP1).center(0, Z_AX)
+                .polyline(gear_profile_pts(GEAR_R, GEAR_N)).close().extrude(Y_FP1 - Y_G1))
+    r = r.union(revolve_y([(0, Y_G1 + 0.1), (NECK_R, Y_G1 + 0.1), (NECK_R, Y_N1), (FLG_R, Y_C1), (FLG_R, Y_R1), (0, Y_R1)]))
+    r = r.cut(cyl_y(PORT_D / 2, Y_R1 - 1, Y_FP0 + 1))                                     # port
+    r = r.cut(cyl_y(PORT_D / 2 + 3, Y_R1 - 1, Y_R1 + 3))                                  # reducer seat
+    for (x, dz) in BOLTS:
+        for s in (-1, 1):
+            r = r.cut(cyl_y(M3_TAP / 2, Y_FP0 - 12, Y_FP0 + 1, cx=s * x, cz=Z_AX + dz))
+    return r
+
+
+def reducer_ring(inner_d):
+    ro = PORT_D / 2 + 3 - 0.1
+    ring = cyl_y(ro, Y_R1, Y_R1 + 3).cut(cyl_y(inner_d / 2, Y_R1 - 1, Y_R1 + 4))
+    for i in range(6):                                                                    # crush ribs
+        a = math.radians(i * 60 + 30)
+        ring = ring.union(cyl_y(0.6, Y_R1, Y_R1 + 3, cx=(ro - 0.3) * math.cos(a), cz=Z_AX + (ro - 0.3) * math.sin(a)))
+    return ring
+
+
+# ---------------- STATOR (fixed V-groove bearing, two halves) ----------------
+def _bearing_void():
+    c = STA_C
+    return revolve_y([(0, STA_F + 1), (NECK_R + c, STA_F + 1), (NECK_R + c, Y_N1), (FLG_R + c, Y_C1), (FLG_R + c, Y_R1 - 0.4),
+                      (NECK_R + 1, Y_R1 - 0.4), (NECK_R + 1, STA_B - 1), (0, STA_B - 1)])
+
+
+def _stator_ring():
+    return cyl_y(STA_R, STA_B, STA_F)
+
+
+def stator_top():
+    s = _stator_ring().union(box3(-48, 48, STA_B, STA_F, Z_AX + 30, Z_AX + STA_R + 2))    # flat crown = print base
+    ym = (STA_F + STA_B) / 2
+    for sx in (-1, 1):
+        x0, x1 = (60, 78) if sx > 0 else (-78, -60)
+        s = s.union(box3(x0, x1, STA_B, STA_F, Z_AX, Z_AX + 7))
+        s = s.union(poly_y([(sx * 60, Z_AX + 7), (sx * 78, Z_AX + 7), (sx * 60, Z_AX + 25)], STA_B, STA_F))   # 45 deg gusset
+        s = s.cut(cyl_z(M3 / 2, Z_AX - 1, Z_AX + 8, sx * 72, ym))
+        s = s.cut(wp_xy(Z_AX + 4.4).center(sx * 72, ym).polygon(6, 6.5).extrude(40))     # hex well for the M3 nut
+    s = s.cut(_bearing_void())
+    return s.intersect(box3(-200, 200, -100, 50, Z_AX, Z_AX + 200))
+
+
+def stator_bottom(drop, holes, tab_hw):
+    """drop = distance from optical axis down to the foot's underside; holes = x positions of 1/4" holes"""
+    zb = Z_AX - drop
+    s = _stator_ring().union(box3(-48, 48, STA_B, STA_F, zb, Z_AX - 30))                  # riser
+    s = s.union(box3(-tab_hw, tab_hw, STA_B - 24, STA_F, zb, zb + 10))                    # foot tab (extends toward camera)
+    for sx in (-1, 1):
+        x0, x1 = (60, 78) if sx > 0 else (-78, -60)
+        s = s.union(box3(x0, x1, STA_B, STA_F, Z_AX - 7, Z_AX))
+        s = s.union(poly_y([(sx * 60, Z_AX - 7), (sx * 78, Z_AX - 7), (sx * 60, Z_AX - 25)], STA_B, STA_F))   # 45 deg gusset
+        s = s.cut(cyl_z(M3 / 2, Z_AX - 40, Z_AX + 1, sx * 72, (STA_F + STA_B) / 2))
+        s = s.cut(cyl_z(3.3, Z_AX - 40, Z_AX - 6, sx * 72, (STA_F + STA_B) / 2))
+    s = s.cut(_bearing_void())
+    for hx in holes:
+        s = s.cut(cyl_z(3.3, zb - 1, zb + 11, hx, STA_B - 12))
+    return s.intersect(box3(-200, 200, -100, 50, zb - 1, Z_AX))
+
+
+def stator_bottom_lws15():
+    return stator_bottom(72.0, (0, -30, 30), 48)
+
+
+def stator_bottom_studio19():
+    return stator_bottom(103.0, (0, -52, 52), 62)
+
+
+# ---------------- catalogue ----------------
 def build_all():
-    parts = {}
-    parts["body_right"] = body_half()
-    parts["body_left"] = mirror_x(parts["body_right"])
-    parts["joint_plate_floor"] = joint_plate()
-    parts["lid_right"] = lid_half()
-    parts["lid_left"] = mirror_x(parts["lid_right"])
-    parts["lid_joint_strip"] = lid_joint_strip()
-    parts["outer_frame_right"] = outer_frame()
-    parts["outer_frame_left"] = mirror_x(parts["outer_frame_right"])
-    parts["pin_bottom_x2"] = pin_bottom()
-    parts["pin_top_x2"] = pin_top()
-    parts["lever_x2"] = lever()
-    parts["inner_frame"] = inner_frame()
-    parts["inner_top"] = inner_top()
-    parts["rotor"] = rotor()
-    parts["stator_top"] = stator_half(True)
-    parts["stator_bottom"] = stator_half(False)
-    parts["reducer_82"] = reducer_ring(82.6)
-    parts["reducer_77"] = reducer_ring(77.6)
-    parts["reducer_72"] = reducer_ring(72.6)
-    parts["corner_post_x4"] = corner_post()
-    return parts
+    P = {}
+    P["body_right"] = body_half()
+    P["body_left"] = mirror_x(body_half())
+    P["joint_plate_floor"] = joint_plate()
+    P["lid_right"] = lid_half(True)
+    P["lid_left"] = lid_half(False)
+    P["lid_joint_strip"] = lid_joint_strip()
+    P["outer_frame_right"] = outer_frame(True)
+    P["outer_frame_left"] = outer_frame(False)
+    P["pin_top_x2"] = pin_top()
+    P["cursor_x2"] = cursor()
+    P["inner_frame"] = inner_frame()
+    P["inner_top"] = inner_top()
+    P["filter_spacer_x2"] = filter_spacer(1)
+    P["filter_lip"] = filter_lip()
+    P["rotor"] = rotor()
+    P["stator_top"] = stator_top()
+    P["stator_bottom_lws15"] = stator_bottom_lws15()
+    P["stator_bottom_studio19"] = stator_bottom_studio19()
+    P["reducer_82"] = reducer_ring(82.6)
+    P["reducer_77"] = reducer_ring(77.6)
+    P["reducer_72"] = reducer_ring(72.6)
+    return P
 
 
 if __name__ == "__main__":
-    parts = build_all()
-    for name, obj in parts.items():
+    for f in os.listdir(OUT):
+        if f.endswith(".stl"):
+            os.remove(os.path.join(OUT, f))
+    for name, obj in build_all().items():
         bb = obj.val().BoundingBox()
-        print(f"{name:22s} {bb.xlen:7.1f} x {bb.ylen:7.1f} x {bb.zlen:7.1f} mm")
+        print(f"{name:24s} {bb.xlen:7.1f} x {bb.ylen:7.1f} x {bb.zlen:7.1f} mm   solids={obj.solids().size()}")
         cq.exporters.export(obj, os.path.join(OUT, f"{name}.stl"), tolerance=0.05, angularTolerance=0.2)
-    print("LOCK_R", round(LOCK_R, 2), "LOCK_ANG", round(LOCK_ANG, 2), "WX0", round(WX0, 1), "XF_IN", round(XF_IN, 1))
-    print("done")
+    print("H_IN", H_IN, "Z_AX", Z_AX, "LOCK_R", round(LOCK_R, 2), "LOCK_A0", round(LOCK_A0, 2), "B_BACK", B_BACK, "B_FRONT", B_FRONT)
